@@ -1,0 +1,26 @@
+// Compu_SimulationSensor_45_0_Focus.compute
+// 41_0 (same as 39_0): focus (CSFocus). Shared code: Compu_SimulationSensor_45_0_Common.hlsl
+
+#pragma kernel CSFocus
+
+#include "Compu_SimulationSensor_45_0_Common.hlsl"
+
+
+// ---------- 34_0 autofocus: one thread finds what is at the screen center ----------
+[numthreads(1, 1, 1)]
+void CSFocus(uint3 id : SV_DispatchThreadID) {
+    float3 lensCenter = float3(_SensorCenter.x, _LensY, _SensorCenter.z);
+    float3 camF = -normalize(_CameraToWorld._m02_m12_m22);
+    Ray fr;
+    fr.origin = _CameraToWorld._m03_m13_m23;
+    fr.direction = CamDir33(float2(0.5f, 0.5f));
+    fr.wavelength = 0.0f;
+    HitRecord fh;
+    fh.didIntersect = false;
+    fh.t = 1e20f;
+    fh.position = float3(0, 0, 0);
+    fh.normal = float3(0, 0, 0);
+    fh.materialID = 0;
+    SceneHit33(fr, fh, lensCenter, false, true, false);
+    _FocusBuf[0] = fh.didIntersect ? fh.t * max(dot(fr.direction, camF), 1e-3f) : _FocusDist;
+}

@@ -1,0 +1,109 @@
+// Compu_SimulationSensor_39_0_Post.compute
+// 39_0: tone map and bloom (CSFinal, CSBloomPre, CSBloomBlur). Shared code: Compu_SimulationSensor_39_0_Common.hlsl
+
+#pragma kernel CSFinal
+#pragma kernel CSBloomPre
+#pragma kernel CSBloomBlur
+
+#include "Compu_SimulationSensor_39_0_Common.hlsl"
+
+
+RWTexture2D<float4> Result;
+
+// ---------- final picture: exposure, white balance, tone curve ----------
+Texture2D<float4> _PostSrc;          // accumulated linear picture
+float  _Exposure;                    // 2 ^ EV
+float4 _WhiteBalance;                // rgb gain
+// 34_0 phase 6
+Texture2D<float4> _BloomTex;         // glow picture (quarter size)
+SamplerState sampler_BloomTex;       // bilinear + clamp, from the texture settings
+float  _BloomStrength;
+float  _Vignette;                    // 0 = none, 1 = strong dark corners
+float  _ChromAb;                     // color fringe at the picture corners, in pixels
+int    _ToneMapper;                  // 0 = AgX, 1 = ACES, 2 = Reinhard
+
+float3 LinearToSRGB33(float3 c) {
+    c = saturate(c);
+    float3 lo = c * 12.92f;
+    float3 hi = 1.055f * pow(max(c, 1e-6f), 1.0f / 2.4f) - 0.055f;
+    return float3(c.x <= 0.0031308f ? lo.x : hi.x, c.y <= 0.0031308f ? lo.y : hi.y, c.z <= 0.0031308f ? lo.z : hi.z);
+}
+
+// AgX (the tone curve Blender uses by default), compact fit by B. Wrensch. Returns display values.
+float3 TonemapAgX33(float3 c) {
+    c = max(c, 1e-10f);
+    float3 v = float3(dot(c, float3(0.842479062253094f, 0.0784335999999992f, 0.0792237451477643f)),
+                      dot(c, float3(0.0423282422610123f, 0.878468636469772f, 0.0791661274605434f)),
+                      dot(c, float3(0.0423756549057051f, 0.0784336f, 0.879142973793104f)));
+    v = (clamp(log2(v), -12.47393f, 4.026069f) + 12.47393f) / 16.499999f;
+    float3 x2 = v * v, x4 = x2 * x2;
+    v = 15.5f * x4 * x2 - 40.14f * x4 * v + 31.96f * x4 - 6.868f * x2 * v + 0.4298f * x2 + 0.1191f * v - 0.00232f;
+    return saturate(float3(dot(v, float3(1.19687900512017f, -0.0980208811401368f, -0.0990297440797205f)),
+                           dot(v, float3(-0.0528968517574562f, 1.15190312990417f, -0.0989611768448433f)),
+                           dot(v, float3(-0.0529716355144438f, -0.0980434501171241f, 1.15107367264116f))));
+}
+
+// ---------- 34_0 bloom: glow around very bright spots (quarter-size picture) ----------
+RWTexture2D<float4> _BloomDst;
+Texture2D<float4> _BloomSrc;
+int2  _BlurDir;                      // (step, 0) or (0, step)
+float _BloomThreshold;               // brightness (after exposure) where the glow starts
+
+[numthreads(8, 8, 1)]
+void CSFinal(uint3 id : SV_DispatchThreadID) {
+    uint w, h;
+    Result.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    float2 uv = (float2(id.xy) + 0.5f) / float2(w, h);
+    float2 vq = (uv - 0.5f) * 2.0f;
+    float3 c = _PostSrc[id.xy].rgb;
+    if (_ChromAb > 0.0f) {   // 34_0: red and blue shifted a little apart toward the corners, as in a real lens
+        int2 off = int2(round(vq * (0.5f * dot(vq, vq) * _ChromAb)));
+        int2 maxP = int2(w, h) - 1;
+        c.r = _PostSrc[clamp(int2(id.xy) + off, int2(0, 0), maxP)].r;
+        c.b = _PostSrc[clamp(int2(id.xy) - off, int2(0, 0), maxP)].b;
+    }
+    c *= _Exposure;
+    if (_BloomStrength > 0.0f) c += _BloomTex.SampleLevel(sampler_BloomTex, uv, 0).rgb * _BloomStrength;
+    c *= _WhiteBalance.rgb;
+    c *= 1.0f - _Vignette * smoothstep(0.35f, 1.6f, dot(vq, vq));
+    c = max(c, 0.0f);
+    float3 outC;
+    if (_ToneMapper == 0)      outC = TonemapAgX33(c);
+    else if (_ToneMapper == 1) outC = LinearToSRGB33((c * (2.51f * c + 0.03f)) / (c * (2.43f * c + 0.59f) + 0.14f));
+    else                       outC = LinearToSRGB33(c / (c + 1.0f));
+    Result[id.xy] = float4(outC, 1.0f);
+}
+
+[numthreads(8, 8, 1)]
+void CSBloomPre(uint3 id : SV_DispatchThreadID) {
+    uint w, h;
+    _BloomDst.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    uint sw, sh;
+    _PostSrc.GetDimensions(sw, sh);
+    int2 maxP = int2(sw, sh) - 1;
+    float3 sum = float3(0.0f, 0.0f, 0.0f);
+    [loop] for (int y = 0; y < 4; y++)
+        [loop] for (int x = 0; x < 4; x++)
+            sum += _PostSrc[clamp(int2(id.xy) * 4 + int2(x, y), int2(0, 0), maxP)].rgb;
+    float3 c = sum * (_Exposure / 16.0f);
+    float l = Lum33(c);
+    c *= max(l - _BloomThreshold, 0.0f) / max(l, 1e-4f);
+    _BloomDst[id.xy] = float4(min(c, float3(64.0f, 64.0f, 64.0f)), 1.0f);
+}
+
+[numthreads(8, 8, 1)]
+void CSBloomBlur(uint3 id : SV_DispatchThreadID) {
+    uint w, h;
+    _BloomDst.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    int2 maxP = int2(w, h) - 1;
+    static const float gw[5] = { 0.2270270f, 0.1945946f, 0.1216216f, 0.0540541f, 0.0162162f };
+    float3 sum = _BloomSrc[id.xy].rgb * gw[0];
+    [loop] for (int k = 1; k < 5; k++) {
+        sum += _BloomSrc[clamp(int2(id.xy) + _BlurDir * k, int2(0, 0), maxP)].rgb * gw[k];
+        sum += _BloomSrc[clamp(int2(id.xy) - _BlurDir * k, int2(0, 0), maxP)].rgb * gw[k];
+    }
+    _BloomDst[id.xy] = float4(sum, 1.0f);
+}

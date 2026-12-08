@@ -1,0 +1,4641 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!29 &1
+OcclusionCullingSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_OcclusionBakeSettings:
+    smallestOccluder: 5
+    smallestHole: 0.25
+    backfaceThreshold: 100
+  m_SceneGUID: 00000000000000000000000000000000
+  m_OcclusionCullingData: {fileID: 0}
+--- !u!104 &2
+RenderSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 9
+  m_Fog: 0
+  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  m_FogMode: 3
+  m_FogDensity: 0.01
+  m_LinearFogStart: 0
+  m_LinearFogEnd: 300
+  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
+  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientIntensity: 1
+  m_AmbientMode: 0
+  m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 763da61d68e92b348991db381ded9355, type: 2}
+  m_HaloStrength: 0.5
+  m_FlareStrength: 1
+  m_FlareFadeSpeed: 3
+  m_HaloTexture: {fileID: 0}
+  m_SpotCookie: {fileID: 10001, guid: 0000000000000000e000000000000000, type: 0}
+  m_DefaultReflectionMode: 0
+  m_DefaultReflectionResolution: 128
+  m_ReflectionBounces: 1
+  m_ReflectionIntensity: 1
+  m_CustomReflection: {fileID: 0}
+  m_Sun: {fileID: 705507994}
+  m_IndirectSpecularColor: {r: 0.36713687, g: 0.19240126, b: 0.38639215, a: 1}
+  m_UseRadianceAmbientProbe: 0
+--- !u!157 &3
+LightmapSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 12
+  m_GIWorkflowMode: 1
+  m_GISettings:
+    serializedVersion: 2
+    m_BounceScale: 1
+    m_IndirectOutputScale: 1
+    m_AlbedoBoost: 1
+    m_EnvironmentLightingMode: 0
+    m_EnableBakedLightmaps: 1
+    m_EnableRealtimeLightmaps: 0
+  m_LightmapEditorSettings:
+    serializedVersion: 12
+    m_Resolution: 2
+    m_BakeResolution: 40
+    m_AtlasSize: 1024
+    m_AO: 0
+    m_AOMaxDistance: 1
+    m_CompAOExponent: 1
+    m_CompAOExponentDirect: 0
+    m_ExtractAmbientOcclusion: 0
+    m_Padding: 2
+    m_LightmapParameters: {fileID: 0}
+    m_LightmapsBakeMode: 1
+    m_TextureCompression: 1
+    m_FinalGather: 0
+    m_FinalGatherFiltering: 1
+    m_FinalGatherRayCount: 256
+    m_ReflectionCompression: 2
+    m_MixedBakeMode: 2
+    m_BakeBackend: 1
+    m_PVRSampling: 1
+    m_PVRDirectSampleCount: 32
+    m_PVRSampleCount: 500
+    m_PVRBounces: 2
+    m_PVREnvironmentSampleCount: 500
+    m_PVREnvironmentReferencePointCount: 2048
+    m_PVRFilteringMode: 2
+    m_PVRDenoiserTypeDirect: 0
+    m_PVRDenoiserTypeIndirect: 0
+    m_PVRDenoiserTypeAO: 0
+    m_PVRFilterTypeDirect: 0
+    m_PVRFilterTypeIndirect: 0
+    m_PVRFilterTypeAO: 0
+    m_PVREnvironmentMIS: 0
+    m_PVRCulling: 1
+    m_PVRFilteringGaussRadiusDirect: 1
+    m_PVRFilteringGaussRadiusIndirect: 5
+    m_PVRFilteringGaussRadiusAO: 2
+    m_PVRFilteringAtrousPositionSigmaDirect: 0.5
+    m_PVRFilteringAtrousPositionSigmaIndirect: 2
+    m_PVRFilteringAtrousPositionSigmaAO: 1
+    m_ExportTrainingData: 0
+    m_TrainingDataDestination: TrainingData
+    m_LightProbeSampleCountMultiplier: 4
+  m_LightingDataAsset: {fileID: 0}
+  m_LightingSettings: {fileID: 0}
+--- !u!196 &4
+NavMeshSettings:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_BuildSettings:
+    serializedVersion: 3
+    agentTypeID: 0
+    agentRadius: 0.5
+    agentHeight: 2
+    agentSlope: 45
+    agentClimb: 0.4
+    ledgeDropHeight: 0
+    maxJumpAcrossDistance: 0
+    minRegionArea: 2
+    manualCellSize: 0
+    cellSize: 0.16666667
+    manualTileSize: 0
+    tileSize: 256
+    buildHeightMesh: 0
+    maxJobWorkers: 0
+    preserveTilesOutsideBounds: 0
+    debug:
+      m_Flags: 0
+  m_NavMeshData: {fileID: 0}
+--- !u!1 &705507993
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 705507995}
+  - component: {fileID: 705507994}
+  m_Layer: 0
+  m_Name: Directional Light
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!108 &705507994
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705507993}
+  m_Enabled: 1
+  serializedVersion: 10
+  m_Type: 1
+  m_Shape: 0
+  m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
+  m_Intensity: 1
+  m_Range: 10
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.80208
+  m_CookieSize: 10
+  m_Shadows:
+    m_Type: 2
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 1
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ShadowRadius: 0
+  m_ShadowAngle: 0
+--- !u!4 &705507995
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705507993}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.40821788, y: -0.23456968, z: 0.10938163, w: 0.8754261}
+  m_LocalPosition: {x: 0, y: 3, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!1 &963194225
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 963194228}
+  - component: {fileID: 963194227}
+  - component: {fileID: 963194226}
+  - component: {fileID: 963194241}
+  - component: {fileID: 963194240}
+  - component: {fileID: 963194242}
+  - component: {fileID: 963194243}
+  - component: {fileID: 963194244}
+  - component: {fileID: 963194245}
+  m_Layer: 0
+  m_Name: Main Camera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!81 &963194226
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 1
+--- !u!20 &963194227
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 1
+  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.3
+  far clip plane: 1000
+  field of view: 60
+  orthographic: 0
+  orthographic size: 5
+  m_Depth: -1
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!4 &963194228
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: -1.41}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &963194240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b73bfd55dadd2844ea53a71c782855df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  traceShader: {fileID: 7200000, guid: 4e6c96345da26ec41aef576220867c1d, type: 3}
+  sensorShader: {fileID: 7200000, guid: a116bd78229d2bb4e8128324e4daa62c, type: 3}
+  postShader: {fileID: 7200000, guid: 78e669c9e32828849afdfe6ee0d79b1d, type: 3}
+  focusShader: {fileID: 7200000, guid: 107c4ad9cfc44dc4991370052bbf2e5c, type: 3}
+  denoiseShader: {fileID: 7200000, guid: b12e731d7f7d6084e955d3625ac56608, type: 3}
+  ledAngleDeg: 15
+  ledWindowHeightMM: 1
+  ledBeamAngleDeg: 100
+  ledSizeVersion: 1
+  ledBodySizeMM: {x: 1.6, y: 0.8, z: 0.6}
+  ledBaseMM: 0.25
+  ledWindowRadiusMM: 0.3
+  lightIntensity: 150000
+  shieldBottomHeightMM: 0.6
+  mouseSizeLimitMM: {x: 17.5, y: 17.5}
+  mouseHeightLimitMM: 3
+  surfaceToLensMM: 4.343106
+  heightLimitMM: 2.5
+  chipHeightMM: 0.665
+  chipGlassToWaferMM: 0.405
+  chipGlassIndex: 1.51
+  refocusForGlass: 1
+  sensorOffsetMM: {x: -0.0031, y: 0.3282}
+  datasheetPackage: 1
+  packageBodyMM: {x: 9.1, y: 3.1, z: 9.9}
+  packageLidHeightMM: 7.45
+  packageBossDiameterMM: 4.12
+  packageBossHeightMM: 1.4
+  packageClearPathMM: 0.7
+  packageApertureFromEdgeMM: {x: 4.55, y: 3.92}
+  packagePinPitchMM: 2
+  packagePinStaggerMM: 1
+  packagePinWidthMM: 0.5
+  packagePinShoulderWidthMM: 0.9
+  packagePinThicknessMM: 0.25
+  packagePinSpanMM: 12.85
+  packagePinShoulderBelowTopMM: 1
+  packagePinLengthMM: 5.15
+  packageEdgeRoundMM: 0.15
+  packageStatus: 
+  chipBodyWidthMM: 1.5366
+  chipBodyDepthMM: 1.8756
+  chipToWallGapMM: 0
+  housingWallMM: 0.2
+  housingFloorMM: 0.05
+  motion: 0
+  mouseStartXZ: {x: 0, y: 0}
+  motionAmplitude: {x: 1, y: 0}
+  motionFrequencyHz: 0.25
+  lensFromDatasheet: 1
+  lensObjectToImageMM: 8.823
+  lensNumericalAperture: 0.13
+  lensIndexDatasheet: 1.5818
+  lensReferencePlaneMM: 2.4
+  lensDiameterMM: 1.1388719
+  enableLensVisuals: 1
+  refractiveIndex: 1.5818
+  lensEdgeThicknessMM: 0.05
+  useRealLens: 1
+  lensStatus: 'Sharp 1:1, but over the height limit: reduce a.'
+  focalLengthMM: 2.1551359
+  curvatureRadiusMM: 2.4736218
+  centerThicknessMM: 0.1828702
+  principalPlaneOffsetMM: 0.058601186
+  lensCenterToSensorMM: 4.4798937
+  gapMM: 4.251671
+  sensorToSurfaceMM: 8.822999
+  surfaceToChipTopMM: 9.082999
+  glassFeltThicknessMM: 0.26821193
+  focusShiftMM: 0.13678807
+  dieHeightMM: 8.822999
+  glassBottomHeightMM: 8.417999
+  glassTransmissionPct: 95.8715
+  pixelSizeMM: 0.02652
+  underHeightLimit: 0
+  magnificationResult: 1
+  fNumber: 1.8923427
+  fieldOfViewMM: {x: 0.7956, y: 0.7956}
+  pinholeDiameterMM: 1.1388719
+  floorAboveLensCenterMM: 0.0914351
+  floorUndersideHeightMM: 4.4345407
+  floorTopHeightMM: 4.484541
+  housingHeightMM: 4.6484585
+  housingOutsideSizeMM: {x: 1.9366, y: 2.2756}
+  floorToChipAirMM: 3.933458
+  holderSizeMM: {x: 1.5366, y: 1.8756}
+  holderBottomHeightMM: 4.3181057
+  holderTopHeightMM: 4.4345407
+  holderThicknessMM: 0.11643505
+  lightAtHalfwayPct: 100
+  lightAtEdgePct: 100
+  lightAtCornerPct: 100
+  ledStatus: The chip or housing does not fit the mouse size limit.
+  ledDistanceFromAxisMM: 3.732051
+  ledToSpotMM: 3.8637035
+  ledLowestPointMM: 0.6136297
+  ledHighestPointMM: 1.5416617
+  ledNearestZMM: 3.6285233
+  ledFarthestZMM: 4.415134
+  angleAtNearEdgeDeg: 16.694904
+  angleAtFarEdgeDeg: 13.611585
+  beamPower: 1.5684161
+  beamAtPatchCornersPct: 98.91973
+  usefulLightAtShieldMM: 0.29235923
+  fogLightAtShieldMM: 3.5462804
+  shieldPassesUsefulLight: 1
+  shieldBlocksFogLight: 1
+  mouseHighestPointMM: 9.082999
+  fitsInMouse: 0
+  sensorSize: {x: 0.7956, y: 0.7956}
+  sensorColor: {r: 0.05, g: 0.35, b: 0.45, a: 1}
+  subSamplesPerSide: 8
+  raysPerFrame: 0
+  sensorExposure: 1
+  mainViewBounces: 3
+  showSurface: 1
+  showMarks: 1
+  showGroundPlane: 1
+  showLedBody: 1
+  showLedGlow: 1
+  showLens: 1
+  showLensHolder: 1
+  showHousingFloor: 1
+  showHousingWalls: 1
+  showChipGlass: 1
+  showSiliconDie: 1
+  showSensorPlane: 1
+  showSensorImage: 1
+  showSensorGrid: 1
+  showArrowsUp: 1
+  showArrowsDown: 1
+  showAxes: 1
+  realCaseLook: 1
+  showCaseTop: 1
+  showCasePins: 1
+  pinWidthMM: 0.12
+  pinThicknessMM: 0.05
+  pinOutMM: 0.12
+  pinRiseMM: 0.4
+  pinExitBelowTopMM: 0.12
+  caseEdgeRoundMM: 0.05
+  realLedLook: 1
+  ledDieGlow: 3
+  samplesPerFrame: 2
+  pathBounces: 4
+  paperShadows: 0
+  fireflyClamp: 20
+  toneMapper: 0
+  exposureEV: 0
+  whiteBalanceK: 6500
+  environmentMap: {fileID: 0}
+  environmentIntensity: 1
+  environmentRotationDeg: 0
+  background: 0
+  backdropColor: {r: 0.045, g: 0.047, b: 0.052, a: 1}
+  floorColor: {r: 0.2, g: 0.2, b: 0.21, a: 1}
+  studioLights: 1
+  keyLight:
+    on: 1
+    azimuthDeg: 40
+    elevationDeg: 55
+    distanceMM: 40
+    sizeMM: 30
+    intensity: 6
+    kelvin: 5600
+  fillLight:
+    on: 1
+    azimuthDeg: -70
+    elevationDeg: 30
+    distanceMM: 50
+    sizeMM: 40
+    intensity: 2
+    kelvin: 6500
+  rimLight:
+    on: 1
+    azimuthDeg: 200
+    elevationDeg: 35
+    distanceMM: 45
+    sizeMM: 20
+    intensity: 5
+    kelvin: 7500
+  ledViewStrength: 1
+  caseRoughness: 0.55
+  goldRoughness: 0.25
+  dieRoughness: 0.2
+  epoxyRoughness: 0.06
+  energyCompensation: 1
+  spectralRendering: 1
+  spectralWhiteK: 6504
+  glassDispersionB: 0.0042
+  physicalCase: 1
+  moldVdiGrade: 27
+  moldGrainUM: 20
+  moldSkinRoughness: 0.3
+  moldCompoundIndex: 1.57
+  fillerSpacingUM: 30
+  fillerRadiusUM: 6
+  fillerExposedShare: 0.35
+  fillerBrightness: 0.12
+  laserMarkDepthUM: 25
+  ledClearVolume: 1
+  ledViewPeakNm: 650
+  ledSpectrumFwhmNm: 20
+  ledEpoxyIndex: 1.5
+  epoxyAbsorptionPerMM: 0.03
+  ledDieSizeMM: 0.3
+  physicalDieBrightness: 1
+  physicalPaper: 1
+  fiberSurfaceRoughness: 0.5
+  celluloseIndex: 1.53
+  inkRoughness: 0.35
+  inkIndex: 1.55
+  brightenerStrength: 0.2
+  moldRaResultUM: 0
+  moldRoughnessResult: 0
+  ledViewLuminanceResult: 0
+  paperSlopeRmsResult: 0
+  brightenerQuantumYieldResult: 0
+  realGeometry: 1
+  ledEdgeRoundMM: 0.04
+  pinRoundness: 0.8
+  realMarkingText: 1
+  markingLine1: PAW3220
+  markingLine2: LU-TJDU
+  showPcb: 0
+  pcbSizeMM: {x: 12, y: 12}
+  pcbThicknessMM: 0.6
+  pcbGapMM: 0.05
+  depthOfField: 1
+  apertureDiameterMM: 0.6
+  autoFocus: 1
+  focusDistanceMM: 20
+  bloomStrength: 0.1
+  bloomThreshold: 1.5
+  vignette: 0.25
+  chromaticAberration: 0
+  denoise: 1
+  denoiseStrength: 1
+  denoisePasses: 4
+  fastPreviewWhileMoving: 1
+  previewResolution: 2
+  previewBounces: 2
+  stillDelaySec: 0.15
+  showStats: 1
+  screenshotKey: 293
+  screenshotSamples: 512
+  saveExr: 0
+  environmentSampling: 1
+  studioLightsByPower: 1
+  ledAreaLight: 1
+  environmentTableStatus: 
+  rayCones: 1
+  physicalCamera: 0
+  sceneNitsPerUnit: 100
+  cameraSensor: 0
+  fullWellElectrons: 30000
+  readNoiseElectrons: 3
+  baseIso: 100
+  sensorIso: 100
+  adcBits: 12
+  noiseSeed: 1
+  physicalCameraResult: 
+  guidesThroughClear: 1
+  perPixelNoise: 1
+  referencePhoto: {fileID: 0}
+  photoView: 0
+  photoSplit: 0.5
+  differenceGain: 4
+  photoIsLinear: 0
+  photoExposureEV: 0
+  furnaceTest: 0
+  photoComparison: 
+  suggestedExposureEV: 0
+  suggestedWhiteGain: {x: 1, y: 1, z: 1}
+  meanAbsError255: 0
+  psnrDb: 0
+  ssim: 0
+  furnaceResult: 
+  measuredPaper: 0
+  paperReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.55
+      inSlope: 0.0034999996
+      outSlope: 0.0034999996
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.62
+      inSlope: 0.00475
+      outSlope: 0.00475
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.74
+      inSlope: 0.005
+      outSlope: 0.005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 440
+      value: 0.82
+      inSlope: 0.0027500005
+      outSlope: 0.0027500005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.85
+      inSlope: 0.000666667
+      outSlope: 0.000666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 500
+      value: 0.86
+      inSlope: 0.00014285701
+      outSlope: 0.00014285701
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 0.87
+      inSlope: 0.0000999999
+      outSlope: 0.0000999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0.88
+      inSlope: 0.0000555555
+      outSlope: 0.0000555555
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.88
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredInk: 0
+  inkReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredCase: 0
+  caseReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponse: 0
+  cameraRedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.0009999999
+      outSlope: 0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.04
+      inSlope: 0.00085714285
+      outSlope: 0.00085714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 450
+      value: 0.06
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 480
+      value: 0.02
+      inSlope: -0.00011111109
+      outSlope: -0.00011111109
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 540
+      value: 0.05
+      inSlope: 0.004222222
+      outSlope: 0.004222222
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 570
+      value: 0.4
+      inSlope: 0.015833333
+      outSlope: 0.015833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 1
+      inSlope: 0.0058333334
+      outSlope: 0.0058333334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 630
+      value: 0.75
+      inSlope: -0.0125
+      outSlope: -0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.25
+      inSlope: -0.012
+      outSlope: -0.012
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 690
+      value: 0.03
+      inSlope: -0.004166667
+      outSlope: -0.004166667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 720
+      value: 0
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraGreenCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.00049999997
+      outSlope: 0.00049999997
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.02
+      inSlope: 0.0015
+      outSlope: 0.0015
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.12
+      inSlope: 0.0075714285
+      outSlope: 0.0075714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.55
+      inSlope: 0.012571429
+      outSlope: 0.012571429
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 530
+      value: 1
+      inSlope: 0.0042857146
+      outSlope: 0.0042857146
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 560
+      value: 0.85
+      inSlope: -0.010833333
+      outSlope: -0.010833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 590
+      value: 0.35
+      inSlope: -0.012833334
+      outSlope: -0.012833334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0.08
+      inSlope: -0.004857143
+      outSlope: -0.004857143
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.01
+      inSlope: -0.0009999999
+      outSlope: -0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0
+      inSlope: -0.00008333333
+      outSlope: -0.00008333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraBlueCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.05
+      inSlope: 0.0125
+      outSlope: 0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.3
+      inSlope: 0.015000001
+      outSlope: 0.015000001
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 430
+      value: 0.8
+      inSlope: 0.011666667
+      outSlope: 0.011666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 1
+      inSlope: -0.0025000006
+      outSlope: -0.0025000006
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.65
+      inSlope: -0.013
+      outSlope: -0.013
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 520
+      value: 0.22
+      inSlope: -0.01
+      outSlope: -0.01
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 550
+      value: 0.05
+      inSlope: -0.0034999999
+      outSlope: -0.0034999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 580
+      value: 0.01
+      inSlope: -0.0007142857
+      outSlope: -0.0007142857
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0
+      inSlope: -0.00005
+      outSlope: -0.00005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponseResult: 
+  dieFilms: 1
+  dieOxideNM: 600
+  dieNitrideNM: 500
+  dieFilmVariation: 0.03
+  compareRegions:
+  - name: Paper
+    area:
+      serializedVersion: 2
+      x: 0.05
+      y: 0.05
+      width: 0.25
+      height: 0.2
+  - name: Case top
+    area:
+      serializedVersion: 2
+      x: 0.4
+      y: 0.55
+      width: 0.2
+      height: 0.15
+  showCompareRegions: 1
+  regionComparison: 
+  movableLight: 1
+  lightType: 0
+  spotlightOnly: 1
+  spotAim: 0
+  aimPointMM: {x: 0, y: 1, z: 0}
+  aimYawDeg: 0
+  aimPitchDeg: -45
+  spotAngleDeg: 30
+  spotSoftEdge: 0.25
+  directionalSoftnessDeg: 1
+  lightPositionMM: {x: -8, y: 10, z: -6}
+  lightObject: {fileID: 0}
+  orbitRadiusMM: 12
+  orbitHeightMM: 8
+  orbitSpeedDegPerSec: 30
+  lightSizeMM: 1
+  movableLightIntensity: 8
+  lightKelvin: 5600
+  showLightBall: 1
+  moveLightWithKeys: 1
+  lightKeySpeedMMPerSec: 10
+  samplesAccumulated: 0
+  useSpread: 1
+  spreadDistanceMM: 0.07
+  spreadInPixels: 0
+  housingIrReflectance: 0.04
+  strayBounces: 1
+  strayEveryNFrames: 1
+  lensGhosts: 1
+  naturalFalloff: 1
+  sensorView: 0
+  strayLightPct: 0
+  naturalFalloffEdgePct: 98.34301
+  naturalFalloffCornerPct: 96.72686
+  sensorOpacity: 0.35
+  gridCells: {x: 30, y: 30}
+  gridLineWidth: 0.06
+  gridLineColor: {r: 0.45, g: 0.8, b: 0.9, a: 1}
+  borderWidth: 0.12
+  borderColor: {r: 0.85, g: 0.95, b: 1, a: 1}
+  patchCenter: {x: 0, y: -1, z: 0}
+  patchSize: 10
+  surface: {fileID: 11400000, guid: e28f54bf46725154e913a012bafd6c08, type: 2}
+  marksActive: 1
+  markCount: 4
+  markSizeScale: 1
+  markLineWidthMM: 0.04
+  groupsPerTile: 3
+  markSeed: 3220
+  markReflectance: 0.05
+  markList: 
+  surfaceInUse: 
+  surfaceHeightMinMM: 0
+  surfaceHeightMaxMM: 0
+  surfaceRoughnessRmsMM: 0
+  surfaceReflectance: 0
+  vectorThicknessMM: 0.003
+  intensityClamp: 5000
+--- !u!114 &963194241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d3b375444e2bb24aaadcee64861144f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  moveSpeed: 2
+  fastMoveSpeed: 5
+  lookSpeed: 2
+--- !u!114 &963194242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b59022f65a6e9d141b3a1e2eaa3e37b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  traceShader: {fileID: 7200000, guid: 1b5b71ca7f0d3f74b964b13dfed48413, type: 3}
+  sensorShader: {fileID: 7200000, guid: cac741a6b558f8f438edcfbb5588c6dd, type: 3}
+  postShader: {fileID: 7200000, guid: 109eb8a799c05aa4091cf5c8b49928b4, type: 3}
+  focusShader: {fileID: 7200000, guid: 0742c267ae3faf44782108f506d161aa, type: 3}
+  denoiseShader: {fileID: 7200000, guid: 675cd5b13fdcc6e43bd9e748450d06b7, type: 3}
+  ledAngleDeg: 15
+  ledWindowHeightMM: 1
+  ledBeamAngleDeg: 100
+  ledSizeVersion: 1
+  ledBodySizeMM: {x: 1.6, y: 0.8, z: 0.6}
+  ledBaseMM: 0.25
+  ledWindowRadiusMM: 0.3
+  lightIntensity: 150000
+  shieldBottomHeightMM: 0.6
+  mouseSizeLimitMM: {x: 17.5, y: 17.5}
+  mouseHeightLimitMM: 3
+  surfaceToLensMM: 4.343106
+  heightLimitMM: 2.5
+  chipHeightMM: 0.665
+  chipGlassToWaferMM: 0.405
+  chipGlassIndex: 1.51
+  refocusForGlass: 1
+  sensorOffsetMM: {x: -0.0031, y: 0.3282}
+  showLensPart: 1
+  lensPartFlangeDiameterMM: 42
+  lensPartFlangeFlatsMM: 39.5
+  lensPartFlangeThicknessMM: 1.3
+  lensPartFlangeOffsetMM: 2.1
+  lensPartHousingHeightMM: 5.05
+  lensPartTopWidthMM: 8
+  lensPartTopLengthMM: 15
+  lensPartSideSlope: 1
+  lensPartWallMM: 0.8
+  lensPartBossHoleMM: 4.3
+  lensPartPipeTopMM: 10.45
+  lensPartPipeReachMM: 14.53
+  lensPartPipeWidthMM: 6
+  lensPartExitBelowMM: 1.15
+  lensPartExitOuterMM: 9.85
+  lensPartExitLengthMM: 2
+  lensPartPipeTowardPlusZ: 1
+  datasheetPackage: 1
+  packageBodyMM: {x: 9.1, y: 3.1, z: 9.9}
+  packageLidHeightMM: 7.45
+  packageBossDiameterMM: 4.12
+  packageBossHeightMM: 1.4
+  packageClearPathMM: 0.7
+  packageApertureFromEdgeMM: {x: 4.55, y: 3.92}
+  packagePinPitchMM: 2
+  packagePinStaggerMM: 1
+  packagePinWidthMM: 0.5
+  packagePinShoulderWidthMM: 0.9
+  packagePinThicknessMM: 0.25
+  packagePinSpanMM: 12.85
+  packagePinShoulderBelowTopMM: 1
+  packagePinLengthMM: 5.15
+  packageEdgeRoundMM: 0.15
+  packageStatus: 
+  chipBodyWidthMM: 1.5366
+  chipBodyDepthMM: 1.8756
+  chipToWallGapMM: 0
+  housingWallMM: 0.2
+  housingFloorMM: 0.05
+  motion: 0
+  mouseStartXZ: {x: 0, y: 0}
+  motionAmplitude: {x: 1, y: 0}
+  motionFrequencyHz: 0.25
+  lensFromDatasheet: 1
+  lensObjectToImageMM: 8.823
+  lensNumericalAperture: 0.13
+  lensIndexDatasheet: 1.5818
+  lensReferencePlaneMM: 2.4
+  lensDiameterMM: 1.1388719
+  enableLensVisuals: 1
+  refractiveIndex: 1.5818
+  lensEdgeThicknessMM: 0.05
+  useRealLens: 1
+  lensStatus: 'Sharp 1:1, but over the height limit: reduce a.'
+  focalLengthMM: 2.1551359
+  curvatureRadiusMM: 2.4736218
+  centerThicknessMM: 0.1828702
+  principalPlaneOffsetMM: 0.058601186
+  lensCenterToSensorMM: 4.4798937
+  gapMM: 4.251671
+  sensorToSurfaceMM: 8.822999
+  surfaceToChipTopMM: 9.082999
+  glassFeltThicknessMM: 0.26821193
+  focusShiftMM: 0.13678807
+  dieHeightMM: 8.822999
+  glassBottomHeightMM: 8.417999
+  glassTransmissionPct: 95.8715
+  pixelSizeMM: 0.02652
+  underHeightLimit: 0
+  magnificationResult: 1
+  fNumber: 1.8923427
+  fieldOfViewMM: {x: 0.7956, y: 0.7956}
+  pinholeDiameterMM: 1.1388719
+  floorAboveLensCenterMM: 0.0914351
+  floorUndersideHeightMM: 4.4345407
+  floorTopHeightMM: 4.484541
+  housingHeightMM: 4.6484585
+  housingOutsideSizeMM: {x: 1.9366, y: 2.2756}
+  floorToChipAirMM: 3.933458
+  holderSizeMM: {x: 1.5366, y: 1.8756}
+  holderBottomHeightMM: 4.3181057
+  holderTopHeightMM: 4.4345407
+  holderThicknessMM: 0.11643505
+  lightAtHalfwayPct: 100
+  lightAtEdgePct: 100
+  lightAtCornerPct: 100
+  ledStatus: The chip or housing does not fit the mouse size limit.
+  ledDistanceFromAxisMM: 3.732051
+  ledToSpotMM: 3.8637035
+  ledLowestPointMM: 0.6136297
+  ledHighestPointMM: 1.5416617
+  ledNearestZMM: 3.6285233
+  ledFarthestZMM: 4.415134
+  angleAtNearEdgeDeg: 16.694904
+  angleAtFarEdgeDeg: 13.611585
+  beamPower: 1.5684161
+  beamAtPatchCornersPct: 98.91973
+  usefulLightAtShieldMM: 0.29235923
+  fogLightAtShieldMM: 3.5462804
+  shieldPassesUsefulLight: 1
+  shieldBlocksFogLight: 1
+  mouseHighestPointMM: 9.082999
+  fitsInMouse: 0
+  sensorSize: {x: 0.7956, y: 0.7956}
+  sensorColor: {r: 0.05, g: 0.35, b: 0.45, a: 1}
+  subSamplesPerSide: 8
+  raysPerFrame: 0
+  sensorExposure: 1
+  mainViewBounces: 3
+  showSurface: 1
+  showMarks: 1
+  showGroundPlane: 1
+  showLedBody: 1
+  showLedGlow: 1
+  showLens: 1
+  showLensHolder: 1
+  showHousingFloor: 1
+  showHousingWalls: 1
+  showChipGlass: 1
+  showSiliconDie: 1
+  showSensorPlane: 1
+  showSensorImage: 1
+  showSensorGrid: 1
+  showArrowsUp: 1
+  showArrowsDown: 1
+  showAxes: 1
+  realCaseLook: 1
+  showCaseTop: 1
+  showCasePins: 1
+  pinWidthMM: 0.12
+  pinThicknessMM: 0.05
+  pinOutMM: 0.12
+  pinRiseMM: 0.4
+  pinExitBelowTopMM: 0.12
+  caseEdgeRoundMM: 0.05
+  realLedLook: 1
+  ledDieGlow: 3
+  samplesPerFrame: 2
+  pathBounces: 4
+  paperShadows: 0
+  fireflyClamp: 20
+  toneMapper: 0
+  exposureEV: 0
+  whiteBalanceK: 6500
+  environmentMap: {fileID: 0}
+  environmentIntensity: 1
+  environmentRotationDeg: 0
+  background: 0
+  backdropColor: {r: 0.045, g: 0.047, b: 0.052, a: 1}
+  floorColor: {r: 0.2, g: 0.2, b: 0.21, a: 1}
+  studioLights: 1
+  keyLight:
+    on: 1
+    azimuthDeg: 40
+    elevationDeg: 55
+    distanceMM: 40
+    sizeMM: 30
+    intensity: 6
+    kelvin: 5600
+  fillLight:
+    on: 1
+    azimuthDeg: -70
+    elevationDeg: 30
+    distanceMM: 50
+    sizeMM: 40
+    intensity: 2
+    kelvin: 6500
+  rimLight:
+    on: 1
+    azimuthDeg: 200
+    elevationDeg: 35
+    distanceMM: 45
+    sizeMM: 20
+    intensity: 5
+    kelvin: 7500
+  ledViewStrength: 1
+  caseRoughness: 0.55
+  goldRoughness: 0.25
+  dieRoughness: 0.2
+  epoxyRoughness: 0.06
+  energyCompensation: 1
+  spectralRendering: 1
+  spectralWhiteK: 6504
+  glassDispersionB: 0.0042
+  physicalCase: 1
+  moldVdiGrade: 27
+  moldGrainUM: 20
+  moldSkinRoughness: 0.3
+  moldCompoundIndex: 1.57
+  fillerSpacingUM: 30
+  fillerRadiusUM: 6
+  fillerExposedShare: 0.35
+  fillerBrightness: 0.12
+  laserMarkDepthUM: 25
+  ledClearVolume: 1
+  ledViewPeakNm: 650
+  ledSpectrumFwhmNm: 20
+  ledEpoxyIndex: 1.5
+  epoxyAbsorptionPerMM: 0.03
+  ledDieSizeMM: 0.3
+  physicalDieBrightness: 1
+  physicalPaper: 1
+  fiberSurfaceRoughness: 0.5
+  celluloseIndex: 1.53
+  inkRoughness: 0.35
+  inkIndex: 1.55
+  brightenerStrength: 0.2
+  moldRaResultUM: 0
+  moldRoughnessResult: 0
+  ledViewLuminanceResult: 0
+  paperSlopeRmsResult: 0
+  brightenerQuantumYieldResult: 0
+  realGeometry: 1
+  ledEdgeRoundMM: 0.04
+  pinRoundness: 0.8
+  realMarkingText: 1
+  markingLine1: PAW3220
+  markingLine2: LU-TJDU
+  showPcb: 0
+  pcbSizeMM: {x: 12, y: 12}
+  pcbThicknessMM: 0.6
+  pcbGapMM: 0.05
+  depthOfField: 1
+  apertureDiameterMM: 0.6
+  autoFocus: 1
+  focusDistanceMM: 20
+  bloomStrength: 0.1
+  bloomThreshold: 1.5
+  vignette: 0.25
+  chromaticAberration: 0
+  denoise: 1
+  denoiseStrength: 1
+  denoisePasses: 4
+  fastPreviewWhileMoving: 1
+  previewResolution: 2
+  previewBounces: 2
+  stillDelaySec: 0.15
+  showStats: 1
+  screenshotKey: 293
+  screenshotSamples: 512
+  saveExr: 0
+  environmentSampling: 1
+  studioLightsByPower: 1
+  ledAreaLight: 1
+  environmentTableStatus: 
+  rayCones: 1
+  physicalCamera: 0
+  sceneNitsPerUnit: 100
+  cameraSensor: 0
+  fullWellElectrons: 30000
+  readNoiseElectrons: 3
+  baseIso: 100
+  sensorIso: 100
+  adcBits: 12
+  noiseSeed: 1
+  physicalCameraResult: 
+  guidesThroughClear: 1
+  perPixelNoise: 1
+  referencePhoto: {fileID: 0}
+  photoView: 0
+  photoSplit: 0.5
+  differenceGain: 4
+  photoIsLinear: 0
+  photoExposureEV: 0
+  furnaceTest: 0
+  photoComparison: 
+  suggestedExposureEV: 0
+  suggestedWhiteGain: {x: 1, y: 1, z: 1}
+  meanAbsError255: 0
+  psnrDb: 0
+  ssim: 0
+  furnaceResult: 
+  measuredPaper: 0
+  paperReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.55
+      inSlope: 0.0034999996
+      outSlope: 0.0034999996
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.62
+      inSlope: 0.00475
+      outSlope: 0.00475
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.74
+      inSlope: 0.005
+      outSlope: 0.005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 440
+      value: 0.82
+      inSlope: 0.0027500005
+      outSlope: 0.0027500005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.85
+      inSlope: 0.000666667
+      outSlope: 0.000666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 500
+      value: 0.86
+      inSlope: 0.00014285701
+      outSlope: 0.00014285701
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 0.87
+      inSlope: 0.0000999999
+      outSlope: 0.0000999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0.88
+      inSlope: 0.0000555555
+      outSlope: 0.0000555555
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.88
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredInk: 0
+  inkReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredCase: 0
+  caseReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponse: 0
+  cameraRedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.0009999999
+      outSlope: 0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.04
+      inSlope: 0.00085714285
+      outSlope: 0.00085714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 450
+      value: 0.06
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 480
+      value: 0.02
+      inSlope: -0.00011111109
+      outSlope: -0.00011111109
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 540
+      value: 0.05
+      inSlope: 0.004222222
+      outSlope: 0.004222222
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 570
+      value: 0.4
+      inSlope: 0.015833333
+      outSlope: 0.015833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 1
+      inSlope: 0.0058333334
+      outSlope: 0.0058333334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 630
+      value: 0.75
+      inSlope: -0.0125
+      outSlope: -0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.25
+      inSlope: -0.012
+      outSlope: -0.012
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 690
+      value: 0.03
+      inSlope: -0.004166667
+      outSlope: -0.004166667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 720
+      value: 0
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraGreenCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.00049999997
+      outSlope: 0.00049999997
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.02
+      inSlope: 0.0015
+      outSlope: 0.0015
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.12
+      inSlope: 0.0075714285
+      outSlope: 0.0075714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.55
+      inSlope: 0.012571429
+      outSlope: 0.012571429
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 530
+      value: 1
+      inSlope: 0.0042857146
+      outSlope: 0.0042857146
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 560
+      value: 0.85
+      inSlope: -0.010833333
+      outSlope: -0.010833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 590
+      value: 0.35
+      inSlope: -0.012833334
+      outSlope: -0.012833334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0.08
+      inSlope: -0.004857143
+      outSlope: -0.004857143
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.01
+      inSlope: -0.0009999999
+      outSlope: -0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0
+      inSlope: -0.00008333333
+      outSlope: -0.00008333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraBlueCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.05
+      inSlope: 0.0125
+      outSlope: 0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.3
+      inSlope: 0.015000001
+      outSlope: 0.015000001
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 430
+      value: 0.8
+      inSlope: 0.011666667
+      outSlope: 0.011666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 1
+      inSlope: -0.0025000006
+      outSlope: -0.0025000006
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.65
+      inSlope: -0.013
+      outSlope: -0.013
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 520
+      value: 0.22
+      inSlope: -0.01
+      outSlope: -0.01
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 550
+      value: 0.05
+      inSlope: -0.0034999999
+      outSlope: -0.0034999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 580
+      value: 0.01
+      inSlope: -0.0007142857
+      outSlope: -0.0007142857
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0
+      inSlope: -0.00005
+      outSlope: -0.00005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponseResult: 
+  dieFilms: 1
+  dieOxideNM: 600
+  dieNitrideNM: 500
+  dieFilmVariation: 0.03
+  compareRegions:
+  - name: Paper
+    area:
+      serializedVersion: 2
+      x: 0.05
+      y: 0.05
+      width: 0.25
+      height: 0.2
+  - name: Case top
+    area:
+      serializedVersion: 2
+      x: 0.4
+      y: 0.55
+      width: 0.2
+      height: 0.15
+  showCompareRegions: 1
+  regionComparison: 
+  movableLight: 1
+  lightType: 0
+  spotlightOnly: 1
+  spotAim: 0
+  aimPointMM: {x: 0, y: 1, z: 0}
+  aimYawDeg: 0
+  aimPitchDeg: -45
+  spotAngleDeg: 30
+  spotSoftEdge: 0.25
+  directionalSoftnessDeg: 1
+  lightPositionMM: {x: -8, y: 10, z: -6}
+  lightObject: {fileID: 0}
+  orbitRadiusMM: 12
+  orbitHeightMM: 8
+  orbitSpeedDegPerSec: 30
+  lightSizeMM: 1
+  movableLightIntensity: 8
+  lightKelvin: 5600
+  showLightBall: 1
+  moveLightWithKeys: 1
+  lightKeySpeedMMPerSec: 10
+  samplesAccumulated: 0
+  useSpread: 1
+  spreadDistanceMM: 0.07
+  spreadInPixels: 0
+  housingIrReflectance: 0.04
+  strayBounces: 1
+  strayEveryNFrames: 1
+  lensGhosts: 1
+  naturalFalloff: 1
+  sensorView: 0
+  strayLightPct: 0
+  naturalFalloffEdgePct: 98.34301
+  naturalFalloffCornerPct: 96.72686
+  sensorOpacity: 0.35
+  gridCells: {x: 30, y: 30}
+  gridLineWidth: 0.06
+  gridLineColor: {r: 0.45, g: 0.8, b: 0.9, a: 1}
+  borderWidth: 0.12
+  borderColor: {r: 0.85, g: 0.95, b: 1, a: 1}
+  patchCenter: {x: 0, y: -1, z: 0}
+  patchSize: 10
+  surface: {fileID: 11400000, guid: e28f54bf46725154e913a012bafd6c08, type: 2}
+  marksActive: 1
+  markCount: 4
+  markSizeScale: 1
+  markLineWidthMM: 0.04
+  groupsPerTile: 3
+  markSeed: 3220
+  markReflectance: 0.05
+  markList: 
+  surfaceInUse: 
+  surfaceHeightMinMM: 0
+  surfaceHeightMaxMM: 0
+  surfaceRoughnessRmsMM: 0
+  surfaceReflectance: 0
+  vectorThicknessMM: 0.003
+  intensityClamp: 5000
+--- !u!114 &963194243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cfeca18b35bf264580db0506715ab9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  traceShader: {fileID: 7200000, guid: 0fedfa902d61d0a488620e2f2193dd13, type: 3}
+  sensorShader: {fileID: 7200000, guid: 97328d6ece0243d44a40c18d3a0d4f76, type: 3}
+  postShader: {fileID: 7200000, guid: be7c8a49b5342904a9d2c856626ca9e7, type: 3}
+  focusShader: {fileID: 7200000, guid: c2adb217b0db5314081745838dd4e6f6, type: 3}
+  denoiseShader: {fileID: 7200000, guid: c38853912008de4448bc5a65e7b6ff4e, type: 3}
+  ledAngleDeg: 15
+  ledWindowHeightMM: 1
+  ledBeamAngleDeg: 100
+  ledSizeVersion: 1
+  ledBodySizeMM: {x: 1.6, y: 0.8, z: 0.6}
+  ledBaseMM: 0.25
+  ledWindowRadiusMM: 0.3
+  lightIntensity: 150000
+  shieldBottomHeightMM: 0.6
+  mouseSizeLimitMM: {x: 17.5, y: 17.5}
+  mouseHeightLimitMM: 3
+  surfaceToLensMM: 4.343106
+  heightLimitMM: 2.5
+  chipHeightMM: 0.665
+  chipGlassToWaferMM: 0.405
+  chipGlassIndex: 1.51
+  refocusForGlass: 1
+  sensorOffsetMM: {x: -0.0031, y: 0.3282}
+  showLensPart: 1
+  lensPartFlangeDiameterMM: 42
+  lensPartFlangeFlatsMM: 39.5
+  lensPartFlangeThicknessMM: 1.3
+  lensPartFlangeOffsetMM: 2.1
+  lensPartHousingHeightMM: 5.05
+  lensPartTopWidthMM: 8
+  lensPartTopLengthMM: 15
+  lensPartSideSlope: 1
+  lensPartWallMM: 0.8
+  lensPartBossHoleMM: 4.3
+  lensPartPipeTopMM: 10.45
+  lensPartPipeReachMM: 14.53
+  lensPartPipeWidthMM: 6
+  lensPartExitBelowMM: 1.15
+  lensPartExitOuterMM: 9.85
+  lensPartExitLengthMM: 2
+  lensPartPipeTowardPlusZ: 1
+  datasheetPackage: 1
+  packageBodyMM: {x: 9.1, y: 3.1, z: 9.9}
+  packageLidHeightMM: 7.45
+  packageBossDiameterMM: 4.12
+  packageBossHeightMM: 1.4
+  packageClearPathMM: 0.7
+  packageApertureFromEdgeMM: {x: 4.55, y: 3.92}
+  packagePinPitchMM: 2
+  packagePinStaggerMM: 1
+  packagePinWidthMM: 0.5
+  packagePinShoulderWidthMM: 0.9
+  packagePinThicknessMM: 0.25
+  packagePinSpanMM: 12.85
+  packagePinShoulderBelowTopMM: 1
+  packagePinLengthMM: 5.15
+  packageEdgeRoundMM: 0.15
+  packageStatus: 
+  chipBodyWidthMM: 1.5366
+  chipBodyDepthMM: 1.8756
+  chipToWallGapMM: 0
+  housingWallMM: 0.2
+  housingFloorMM: 0.05
+  motion: 0
+  mouseStartXZ: {x: 0, y: 0}
+  motionAmplitude: {x: 1, y: 0}
+  motionFrequencyHz: 0.25
+  lensFromDatasheet: 1
+  lensObjectToImageMM: 8.823
+  lensNumericalAperture: 0.13
+  lensIndexDatasheet: 1.5818
+  lensReferencePlaneMM: 2.4
+  lensDiameterMM: 1.1388719
+  enableLensVisuals: 1
+  refractiveIndex: 1.5818
+  lensEdgeThicknessMM: 0.05
+  useRealLens: 1
+  lensStatus: 'Sharp 1:1, but over the height limit: reduce a.'
+  focalLengthMM: 2.1551359
+  curvatureRadiusMM: 2.4736218
+  centerThicknessMM: 0.1828702
+  principalPlaneOffsetMM: 0.058601186
+  lensCenterToSensorMM: 4.4798937
+  gapMM: 4.251671
+  sensorToSurfaceMM: 8.822999
+  surfaceToChipTopMM: 9.082999
+  glassFeltThicknessMM: 0.26821193
+  focusShiftMM: 0.13678807
+  dieHeightMM: 8.822999
+  glassBottomHeightMM: 8.417999
+  glassTransmissionPct: 95.8715
+  pixelSizeMM: 0.02652
+  underHeightLimit: 0
+  magnificationResult: 1
+  fNumber: 1.8923427
+  fieldOfViewMM: {x: 0.7956, y: 0.7956}
+  pinholeDiameterMM: 1.1388719
+  floorAboveLensCenterMM: 0.0914351
+  floorUndersideHeightMM: 4.4345407
+  floorTopHeightMM: 4.484541
+  housingHeightMM: 4.6484585
+  housingOutsideSizeMM: {x: 1.9366, y: 2.2756}
+  floorToChipAirMM: 3.933458
+  holderSizeMM: {x: 1.5366, y: 1.8756}
+  holderBottomHeightMM: 4.3181057
+  holderTopHeightMM: 4.4345407
+  holderThicknessMM: 0.11643505
+  lightAtHalfwayPct: 100
+  lightAtEdgePct: 100
+  lightAtCornerPct: 100
+  ledStatus: The chip or housing does not fit the mouse size limit.
+  ledDistanceFromAxisMM: 3.732051
+  ledToSpotMM: 3.8637035
+  ledLowestPointMM: 0.6136297
+  ledHighestPointMM: 1.5416617
+  ledNearestZMM: 3.6285233
+  ledFarthestZMM: 4.415134
+  angleAtNearEdgeDeg: 16.694904
+  angleAtFarEdgeDeg: 13.611585
+  beamPower: 1.5684161
+  beamAtPatchCornersPct: 98.91973
+  usefulLightAtShieldMM: 0.29235923
+  fogLightAtShieldMM: 3.5462804
+  shieldPassesUsefulLight: 1
+  shieldBlocksFogLight: 1
+  mouseHighestPointMM: 9.082999
+  fitsInMouse: 0
+  sensorSize: {x: 0.7956, y: 0.7956}
+  sensorColor: {r: 0.05, g: 0.35, b: 0.45, a: 1}
+  subSamplesPerSide: 8
+  raysPerFrame: 0
+  sensorExposure: 1
+  mainViewBounces: 3
+  showSurface: 1
+  showMarks: 1
+  showGroundPlane: 1
+  showLedBody: 1
+  showLedGlow: 1
+  showLens: 1
+  showLensHolder: 1
+  showHousingFloor: 1
+  showHousingWalls: 1
+  showChipGlass: 1
+  showSiliconDie: 1
+  showSensorPlane: 1
+  showSensorImage: 1
+  showSensorGrid: 1
+  showArrowsUp: 1
+  showArrowsDown: 1
+  showAxes: 1
+  realCaseLook: 1
+  showCaseTop: 1
+  showCasePins: 1
+  pinWidthMM: 0.12
+  pinThicknessMM: 0.05
+  pinOutMM: 0.12
+  pinRiseMM: 0.4
+  pinExitBelowTopMM: 0.12
+  caseEdgeRoundMM: 0.05
+  realLedLook: 1
+  ledDieGlow: 3
+  samplesPerFrame: 2
+  pathBounces: 4
+  paperShadows: 0
+  fireflyClamp: 20
+  toneMapper: 0
+  exposureEV: 0
+  whiteBalanceK: 6500
+  environmentMap: {fileID: 0}
+  environmentIntensity: 1
+  environmentRotationDeg: 0
+  background: 0
+  backdropColor: {r: 0.045, g: 0.047, b: 0.052, a: 1}
+  floorColor: {r: 0.2, g: 0.2, b: 0.21, a: 1}
+  studioLights: 1
+  keyLight:
+    on: 1
+    azimuthDeg: 40
+    elevationDeg: 55
+    distanceMM: 40
+    sizeMM: 30
+    intensity: 6
+    kelvin: 5600
+  fillLight:
+    on: 1
+    azimuthDeg: -70
+    elevationDeg: 30
+    distanceMM: 50
+    sizeMM: 40
+    intensity: 2
+    kelvin: 6500
+  rimLight:
+    on: 1
+    azimuthDeg: 200
+    elevationDeg: 35
+    distanceMM: 45
+    sizeMM: 20
+    intensity: 5
+    kelvin: 7500
+  ledViewStrength: 1
+  caseRoughness: 0.55
+  goldRoughness: 0.25
+  dieRoughness: 0.2
+  epoxyRoughness: 0.06
+  energyCompensation: 1
+  spectralRendering: 1
+  spectralWhiteK: 6504
+  glassDispersionB: 0.0042
+  physicalCase: 1
+  moldVdiGrade: 27
+  moldGrainUM: 20
+  moldSkinRoughness: 0.3
+  moldCompoundIndex: 1.57
+  fillerSpacingUM: 30
+  fillerRadiusUM: 6
+  fillerExposedShare: 0.35
+  fillerBrightness: 0.12
+  laserMarkDepthUM: 25
+  ledClearVolume: 1
+  ledViewPeakNm: 650
+  ledSpectrumFwhmNm: 20
+  ledEpoxyIndex: 1.5
+  epoxyAbsorptionPerMM: 0.03
+  ledDieSizeMM: 0.3
+  physicalDieBrightness: 1
+  physicalPaper: 1
+  fiberSurfaceRoughness: 0.5
+  celluloseIndex: 1.53
+  inkRoughness: 0.35
+  inkIndex: 1.55
+  brightenerStrength: 0.2
+  moldRaResultUM: 0
+  moldRoughnessResult: 0
+  ledViewLuminanceResult: 0
+  paperSlopeRmsResult: 0
+  brightenerQuantumYieldResult: 0
+  realGeometry: 1
+  ledEdgeRoundMM: 0.04
+  pinRoundness: 0.8
+  realMarkingText: 1
+  markingLine1: PAW3220
+  markingLine2: LU-TJDU
+  showPcb: 0
+  pcbSizeMM: {x: 12, y: 12}
+  pcbThicknessMM: 0.6
+  pcbGapMM: 0.05
+  depthOfField: 1
+  apertureDiameterMM: 0.6
+  autoFocus: 1
+  focusDistanceMM: 20
+  bloomStrength: 0.1
+  bloomThreshold: 1.5
+  vignette: 0.25
+  chromaticAberration: 0
+  denoise: 1
+  denoiseStrength: 1
+  denoisePasses: 4
+  fastPreviewWhileMoving: 1
+  previewResolution: 2
+  previewBounces: 2
+  stillDelaySec: 0.15
+  showStats: 1
+  screenshotKey: 293
+  screenshotSamples: 512
+  saveExr: 0
+  environmentSampling: 1
+  studioLightsByPower: 1
+  ledAreaLight: 1
+  environmentTableStatus: 
+  rayCones: 1
+  physicalCamera: 0
+  sceneNitsPerUnit: 100
+  cameraSensor: 0
+  fullWellElectrons: 30000
+  readNoiseElectrons: 3
+  baseIso: 100
+  sensorIso: 100
+  adcBits: 12
+  noiseSeed: 1
+  physicalCameraResult: 
+  guidesThroughClear: 1
+  perPixelNoise: 1
+  referencePhoto: {fileID: 0}
+  photoView: 0
+  photoSplit: 0.5
+  differenceGain: 4
+  photoIsLinear: 0
+  photoExposureEV: 0
+  furnaceTest: 0
+  photoComparison: 
+  suggestedExposureEV: 0
+  suggestedWhiteGain: {x: 1, y: 1, z: 1}
+  meanAbsError255: 0
+  psnrDb: 0
+  ssim: 0
+  furnaceResult: 
+  measuredPaper: 0
+  paperReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.55
+      inSlope: 0.0034999996
+      outSlope: 0.0034999996
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.62
+      inSlope: 0.00475
+      outSlope: 0.00475
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.74
+      inSlope: 0.005
+      outSlope: 0.005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 440
+      value: 0.82
+      inSlope: 0.0027500005
+      outSlope: 0.0027500005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.85
+      inSlope: 0.000666667
+      outSlope: 0.000666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 500
+      value: 0.86
+      inSlope: 0.00014285701
+      outSlope: 0.00014285701
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 0.87
+      inSlope: 0.0000999999
+      outSlope: 0.0000999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0.88
+      inSlope: 0.0000555555
+      outSlope: 0.0000555555
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.88
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredInk: 0
+  inkReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredCase: 0
+  caseReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponse: 0
+  cameraRedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.0009999999
+      outSlope: 0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.04
+      inSlope: 0.00085714285
+      outSlope: 0.00085714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 450
+      value: 0.06
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 480
+      value: 0.02
+      inSlope: -0.00011111109
+      outSlope: -0.00011111109
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 540
+      value: 0.05
+      inSlope: 0.004222222
+      outSlope: 0.004222222
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 570
+      value: 0.4
+      inSlope: 0.015833333
+      outSlope: 0.015833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 1
+      inSlope: 0.0058333334
+      outSlope: 0.0058333334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 630
+      value: 0.75
+      inSlope: -0.0125
+      outSlope: -0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.25
+      inSlope: -0.012
+      outSlope: -0.012
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 690
+      value: 0.03
+      inSlope: -0.004166667
+      outSlope: -0.004166667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 720
+      value: 0
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraGreenCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.00049999997
+      outSlope: 0.00049999997
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.02
+      inSlope: 0.0015
+      outSlope: 0.0015
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.12
+      inSlope: 0.0075714285
+      outSlope: 0.0075714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.55
+      inSlope: 0.012571429
+      outSlope: 0.012571429
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 530
+      value: 1
+      inSlope: 0.0042857146
+      outSlope: 0.0042857146
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 560
+      value: 0.85
+      inSlope: -0.010833333
+      outSlope: -0.010833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 590
+      value: 0.35
+      inSlope: -0.012833334
+      outSlope: -0.012833334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0.08
+      inSlope: -0.004857143
+      outSlope: -0.004857143
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.01
+      inSlope: -0.0009999999
+      outSlope: -0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0
+      inSlope: -0.00008333333
+      outSlope: -0.00008333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraBlueCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.05
+      inSlope: 0.0125
+      outSlope: 0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.3
+      inSlope: 0.015000001
+      outSlope: 0.015000001
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 430
+      value: 0.8
+      inSlope: 0.011666667
+      outSlope: 0.011666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 1
+      inSlope: -0.0025000006
+      outSlope: -0.0025000006
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.65
+      inSlope: -0.013
+      outSlope: -0.013
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 520
+      value: 0.22
+      inSlope: -0.01
+      outSlope: -0.01
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 550
+      value: 0.05
+      inSlope: -0.0034999999
+      outSlope: -0.0034999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 580
+      value: 0.01
+      inSlope: -0.0007142857
+      outSlope: -0.0007142857
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0
+      inSlope: -0.00005
+      outSlope: -0.00005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponseResult: 
+  dieFilms: 1
+  dieOxideNM: 600
+  dieNitrideNM: 500
+  dieFilmVariation: 0.03
+  compareRegions:
+  - name: Paper
+    area:
+      serializedVersion: 2
+      x: 0.05
+      y: 0.05
+      width: 0.25
+      height: 0.2
+  - name: Case top
+    area:
+      serializedVersion: 2
+      x: 0.4
+      y: 0.55
+      width: 0.2
+      height: 0.15
+  showCompareRegions: 1
+  regionComparison: 
+  movableLight: 1
+  lightType: 0
+  spotlightOnly: 1
+  spotAim: 0
+  aimPointMM: {x: 0, y: 1, z: 0}
+  aimYawDeg: 0
+  aimPitchDeg: -45
+  spotAngleDeg: 30
+  spotSoftEdge: 0.25
+  directionalSoftnessDeg: 1
+  lightPositionMM: {x: -8, y: 10, z: -6}
+  lightObject: {fileID: 0}
+  orbitRadiusMM: 12
+  orbitHeightMM: 8
+  orbitSpeedDegPerSec: 30
+  lightSizeMM: 1
+  movableLightIntensity: 8
+  lightKelvin: 5600
+  showLightBall: 1
+  moveLightWithKeys: 1
+  lightKeySpeedMMPerSec: 10
+  samplesAccumulated: 0
+  useSpread: 1
+  spreadDistanceMM: 0.07
+  spreadInPixels: 0
+  housingIrReflectance: 0.04
+  strayBounces: 1
+  strayEveryNFrames: 1
+  lensGhosts: 1
+  naturalFalloff: 1
+  sensorView: 0
+  strayLightPct: 0
+  naturalFalloffEdgePct: 98.34301
+  naturalFalloffCornerPct: 96.72686
+  sensorOpacity: 0.35
+  gridCells: {x: 30, y: 30}
+  gridLineWidth: 0.06
+  gridLineColor: {r: 0.45, g: 0.8, b: 0.9, a: 1}
+  borderWidth: 0.12
+  borderColor: {r: 0.85, g: 0.95, b: 1, a: 1}
+  patchCenter: {x: 0, y: -1, z: 0}
+  patchSize: 10
+  surface: {fileID: 0}
+  marksActive: 1
+  markCount: 4
+  markSizeScale: 1
+  markLineWidthMM: 0.04
+  groupsPerTile: 3
+  markSeed: 3220
+  markReflectance: 0.05
+  markList: 
+  surfaceInUse: 
+  surfaceHeightMinMM: 0
+  surfaceHeightMaxMM: 0
+  surfaceRoughnessRmsMM: 0
+  surfaceReflectance: 0
+  vectorThicknessMM: 0.003
+  intensityClamp: 5000
+--- !u!114 &963194244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a16522a155d9db46a4cded32bf57bcd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  traceShader: {fileID: 7200000, guid: 44ad249b4f22a93429ce299512c35f80, type: 3}
+  sensorShader: {fileID: 7200000, guid: 4c512c14223dca14b99117507d58559b, type: 3}
+  postShader: {fileID: 7200000, guid: 608e09939c3793e449b61393a608a1d0, type: 3}
+  focusShader: {fileID: 7200000, guid: b45d2847b30812e4e8c6ff9fc0144a63, type: 3}
+  denoiseShader: {fileID: 7200000, guid: d16232a4ff248e8458e634251a190552, type: 3}
+  ledAngleDeg: 15
+  ledWindowHeightMM: 1
+  ledBeamAngleDeg: 100
+  ledSizeVersion: 1
+  ledBodySizeMM: {x: 1.6, y: 0.8, z: 0.6}
+  ledBaseMM: 0.25
+  ledWindowRadiusMM: 0.3
+  lightIntensity: 150000
+  shieldBottomHeightMM: 0.6
+  mouseSizeLimitMM: {x: 17.5, y: 17.5}
+  mouseHeightLimitMM: 3
+  surfaceToLensMM: 4.343106
+  heightLimitMM: 2.5
+  chipHeightMM: 0.665
+  chipGlassToWaferMM: 0.405
+  chipGlassIndex: 1.51
+  refocusForGlass: 1
+  sensorOffsetMM: {x: -0.0031, y: 0.3282}
+  showLensPart: 1
+  lensPartFlangeDiameterMM: 42
+  lensPartFlangeFlatsMM: 39.5
+  lensPartFlangeThicknessMM: 1.3
+  lensPartFlangeOffsetMM: 2.1
+  lensPartHousingHeightMM: 5.05
+  lensPartTopWidthMM: 8
+  lensPartTopLengthMM: 15
+  lensPartSideSlope: 1
+  lensPartWallMM: 0.8
+  lensPartBossHoleMM: 4.3
+  lensPartPipeTopMM: 10.45
+  lensPartPipeReachMM: 14.53
+  lensPartPipeWidthMM: 6
+  lensPartExitBelowMM: 1.15
+  lensPartExitOuterMM: 9.85
+  lensPartExitLengthMM: 2
+  lensPartPipeTowardPlusZ: 1
+  datasheetPackage: 1
+  packageBodyMM: {x: 9.1, y: 3.1, z: 9.9}
+  packageLidHeightMM: 7.45
+  packageBossDiameterMM: 4.12
+  packageBossHeightMM: 1.4
+  packageClearPathMM: 0.7
+  packageApertureFromEdgeMM: {x: 4.55, y: 3.92}
+  packagePinPitchMM: 2
+  packagePinStaggerMM: 1
+  packagePinWidthMM: 0.5
+  packagePinShoulderWidthMM: 0.9
+  packagePinThicknessMM: 0.25
+  packagePinSpanMM: 12.85
+  packagePinShoulderBelowTopMM: 1
+  packagePinLengthMM: 5.15
+  packageEdgeRoundMM: 0.15
+  packageStatus: 
+  chipBodyWidthMM: 1.5366
+  chipBodyDepthMM: 1.8756
+  chipToWallGapMM: 0
+  housingWallMM: 0.2
+  housingFloorMM: 0.05
+  motion: 0
+  mouseStartXZ: {x: 0, y: 0}
+  motionAmplitude: {x: 1, y: 0}
+  motionFrequencyHz: 0.25
+  lensFromDatasheet: 1
+  lensObjectToImageMM: 8.823
+  lensNumericalAperture: 0.13
+  lensIndexDatasheet: 1.5818
+  lensReferencePlaneMM: 2.4
+  lensDiameterMM: 1.1388719
+  enableLensVisuals: 1
+  refractiveIndex: 1.5818
+  lensEdgeThicknessMM: 0.05
+  useRealLens: 1
+  lensStatus: 'Sharp 1:1, but over the height limit: reduce a.'
+  focalLengthMM: 2.1551359
+  curvatureRadiusMM: 2.4736218
+  centerThicknessMM: 0.1828702
+  principalPlaneOffsetMM: 0.058601186
+  lensCenterToSensorMM: 4.4798937
+  gapMM: 4.251671
+  sensorToSurfaceMM: 8.822999
+  surfaceToChipTopMM: 9.082999
+  glassFeltThicknessMM: 0.26821193
+  focusShiftMM: 0.13678807
+  dieHeightMM: 8.822999
+  glassBottomHeightMM: 8.417999
+  glassTransmissionPct: 95.8715
+  pixelSizeMM: 0.02652
+  underHeightLimit: 0
+  magnificationResult: 1
+  fNumber: 1.8923427
+  fieldOfViewMM: {x: 0.7956, y: 0.7956}
+  pinholeDiameterMM: 1.1388719
+  floorAboveLensCenterMM: 0.0914351
+  floorUndersideHeightMM: 4.4345407
+  floorTopHeightMM: 4.484541
+  housingHeightMM: 4.6484585
+  housingOutsideSizeMM: {x: 1.9366, y: 2.2756}
+  floorToChipAirMM: 3.933458
+  holderSizeMM: {x: 1.5366, y: 1.8756}
+  holderBottomHeightMM: 4.3181057
+  holderTopHeightMM: 4.4345407
+  holderThicknessMM: 0.11643505
+  lightAtHalfwayPct: 100
+  lightAtEdgePct: 100
+  lightAtCornerPct: 100
+  ledStatus: The chip or housing does not fit the mouse size limit.
+  ledDistanceFromAxisMM: 3.732051
+  ledToSpotMM: 3.8637035
+  ledLowestPointMM: 0.6136297
+  ledHighestPointMM: 1.5416617
+  ledNearestZMM: 3.6285233
+  ledFarthestZMM: 4.415134
+  angleAtNearEdgeDeg: 16.694904
+  angleAtFarEdgeDeg: 13.611585
+  beamPower: 1.5684161
+  beamAtPatchCornersPct: 98.91973
+  usefulLightAtShieldMM: 0.29235923
+  fogLightAtShieldMM: 3.5462804
+  shieldPassesUsefulLight: 1
+  shieldBlocksFogLight: 1
+  mouseHighestPointMM: 9.082999
+  fitsInMouse: 0
+  sensorSize: {x: 0.7956, y: 0.7956}
+  sensorColor: {r: 0.05, g: 0.35, b: 0.45, a: 1}
+  subSamplesPerSide: 8
+  raysPerFrame: 0
+  sensorExposure: 1
+  mainViewBounces: 3
+  showSurface: 1
+  showMarks: 1
+  showGroundPlane: 1
+  showLedBody: 1
+  showLedGlow: 1
+  showLens: 1
+  showLensHolder: 1
+  showHousingFloor: 1
+  showHousingWalls: 1
+  showChipGlass: 1
+  showSiliconDie: 1
+  showSensorPlane: 1
+  showSensorImage: 1
+  showSensorGrid: 1
+  showArrowsUp: 1
+  showArrowsDown: 1
+  showAxes: 1
+  realCaseLook: 1
+  showCaseTop: 1
+  showCasePins: 1
+  pinWidthMM: 0.12
+  pinThicknessMM: 0.05
+  pinOutMM: 0.12
+  pinRiseMM: 0.4
+  pinExitBelowTopMM: 0.12
+  caseEdgeRoundMM: 0.05
+  realLedLook: 1
+  ledDieGlow: 3
+  samplesPerFrame: 2
+  pathBounces: 4
+  paperShadows: 0
+  fireflyClamp: 20
+  toneMapper: 0
+  exposureEV: 0
+  whiteBalanceK: 6500
+  environmentMap: {fileID: 0}
+  environmentIntensity: 1
+  environmentRotationDeg: 0
+  background: 0
+  backdropColor: {r: 0.045, g: 0.047, b: 0.052, a: 1}
+  floorColor: {r: 0.2, g: 0.2, b: 0.21, a: 1}
+  studioLights: 1
+  keyLight:
+    on: 1
+    azimuthDeg: 40
+    elevationDeg: 55
+    distanceMM: 40
+    sizeMM: 30
+    intensity: 6
+    kelvin: 5600
+  fillLight:
+    on: 1
+    azimuthDeg: -70
+    elevationDeg: 30
+    distanceMM: 50
+    sizeMM: 40
+    intensity: 2
+    kelvin: 6500
+  rimLight:
+    on: 1
+    azimuthDeg: 200
+    elevationDeg: 35
+    distanceMM: 45
+    sizeMM: 20
+    intensity: 5
+    kelvin: 7500
+  ledViewStrength: 1
+  caseRoughness: 0.55
+  goldRoughness: 0.25
+  dieRoughness: 0.2
+  epoxyRoughness: 0.06
+  energyCompensation: 1
+  spectralRendering: 1
+  spectralWhiteK: 6504
+  glassDispersionB: 0.0042
+  physicalCase: 1
+  moldVdiGrade: 27
+  moldGrainUM: 20
+  moldSkinRoughness: 0.3
+  moldCompoundIndex: 1.57
+  fillerSpacingUM: 30
+  fillerRadiusUM: 6
+  fillerExposedShare: 0.35
+  fillerBrightness: 0.12
+  laserMarkDepthUM: 25
+  ledClearVolume: 1
+  ledViewPeakNm: 650
+  ledSpectrumFwhmNm: 20
+  ledEpoxyIndex: 1.5
+  epoxyAbsorptionPerMM: 0.03
+  ledDieSizeMM: 0.3
+  physicalDieBrightness: 1
+  physicalPaper: 1
+  fiberSurfaceRoughness: 0.5
+  celluloseIndex: 1.53
+  inkRoughness: 0.35
+  inkIndex: 1.55
+  brightenerStrength: 0.2
+  moldRaResultUM: 0
+  moldRoughnessResult: 0
+  ledViewLuminanceResult: 0
+  paperSlopeRmsResult: 0
+  brightenerQuantumYieldResult: 0
+  realGeometry: 1
+  ledEdgeRoundMM: 0.04
+  pinRoundness: 0.8
+  realMarkingText: 1
+  markingLine1: PAW3220
+  markingLine2: LU-TJDU
+  showPcb: 0
+  pcbSizeMM: {x: 12, y: 12}
+  pcbThicknessMM: 0.6
+  pcbGapMM: 0.05
+  depthOfField: 1
+  apertureDiameterMM: 0.6
+  autoFocus: 1
+  focusDistanceMM: 20
+  bloomStrength: 0.1
+  bloomThreshold: 1.5
+  vignette: 0.25
+  chromaticAberration: 0
+  denoise: 1
+  denoiseStrength: 1
+  denoisePasses: 4
+  fastPreviewWhileMoving: 1
+  previewResolution: 2
+  previewBounces: 2
+  stillDelaySec: 0.15
+  showStats: 1
+  screenshotKey: 293
+  screenshotSamples: 512
+  saveExr: 0
+  environmentSampling: 1
+  studioLightsByPower: 1
+  ledAreaLight: 1
+  environmentTableStatus: 
+  rayCones: 1
+  physicalCamera: 0
+  sceneNitsPerUnit: 100
+  cameraSensor: 0
+  fullWellElectrons: 30000
+  readNoiseElectrons: 3
+  baseIso: 100
+  sensorIso: 100
+  adcBits: 12
+  noiseSeed: 1
+  physicalCameraResult: 
+  guidesThroughClear: 1
+  perPixelNoise: 1
+  referencePhoto: {fileID: 0}
+  photoView: 0
+  photoSplit: 0.5
+  differenceGain: 4
+  photoIsLinear: 0
+  photoExposureEV: 0
+  furnaceTest: 0
+  photoComparison: 
+  suggestedExposureEV: 0
+  suggestedWhiteGain: {x: 1, y: 1, z: 1}
+  meanAbsError255: 0
+  psnrDb: 0
+  ssim: 0
+  furnaceResult: 
+  measuredPaper: 0
+  paperReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.55
+      inSlope: 0.0034999996
+      outSlope: 0.0034999996
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.62
+      inSlope: 0.00475
+      outSlope: 0.00475
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.74
+      inSlope: 0.005
+      outSlope: 0.005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 440
+      value: 0.82
+      inSlope: 0.0027500005
+      outSlope: 0.0027500005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.85
+      inSlope: 0.000666667
+      outSlope: 0.000666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 500
+      value: 0.86
+      inSlope: 0.00014285701
+      outSlope: 0.00014285701
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 0.87
+      inSlope: 0.0000999999
+      outSlope: 0.0000999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0.88
+      inSlope: 0.0000555555
+      outSlope: 0.0000555555
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.88
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredInk: 0
+  inkReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredCase: 0
+  caseReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponse: 0
+  cameraRedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.0009999999
+      outSlope: 0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.04
+      inSlope: 0.00085714285
+      outSlope: 0.00085714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 450
+      value: 0.06
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 480
+      value: 0.02
+      inSlope: -0.00011111109
+      outSlope: -0.00011111109
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 540
+      value: 0.05
+      inSlope: 0.004222222
+      outSlope: 0.004222222
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 570
+      value: 0.4
+      inSlope: 0.015833333
+      outSlope: 0.015833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 1
+      inSlope: 0.0058333334
+      outSlope: 0.0058333334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 630
+      value: 0.75
+      inSlope: -0.0125
+      outSlope: -0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.25
+      inSlope: -0.012
+      outSlope: -0.012
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 690
+      value: 0.03
+      inSlope: -0.004166667
+      outSlope: -0.004166667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 720
+      value: 0
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraGreenCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.00049999997
+      outSlope: 0.00049999997
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.02
+      inSlope: 0.0015
+      outSlope: 0.0015
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.12
+      inSlope: 0.0075714285
+      outSlope: 0.0075714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.55
+      inSlope: 0.012571429
+      outSlope: 0.012571429
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 530
+      value: 1
+      inSlope: 0.0042857146
+      outSlope: 0.0042857146
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 560
+      value: 0.85
+      inSlope: -0.010833333
+      outSlope: -0.010833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 590
+      value: 0.35
+      inSlope: -0.012833334
+      outSlope: -0.012833334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0.08
+      inSlope: -0.004857143
+      outSlope: -0.004857143
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.01
+      inSlope: -0.0009999999
+      outSlope: -0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0
+      inSlope: -0.00008333333
+      outSlope: -0.00008333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraBlueCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.05
+      inSlope: 0.0125
+      outSlope: 0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.3
+      inSlope: 0.015000001
+      outSlope: 0.015000001
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 430
+      value: 0.8
+      inSlope: 0.011666667
+      outSlope: 0.011666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 1
+      inSlope: -0.0025000006
+      outSlope: -0.0025000006
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.65
+      inSlope: -0.013
+      outSlope: -0.013
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 520
+      value: 0.22
+      inSlope: -0.01
+      outSlope: -0.01
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 550
+      value: 0.05
+      inSlope: -0.0034999999
+      outSlope: -0.0034999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 580
+      value: 0.01
+      inSlope: -0.0007142857
+      outSlope: -0.0007142857
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0
+      inSlope: -0.00005
+      outSlope: -0.00005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponseResult: 
+  dieFilms: 1
+  dieOxideNM: 600
+  dieNitrideNM: 500
+  dieFilmVariation: 0.03
+  compareRegions:
+  - name: Paper
+    area:
+      serializedVersion: 2
+      x: 0.05
+      y: 0.05
+      width: 0.25
+      height: 0.2
+  - name: Case top
+    area:
+      serializedVersion: 2
+      x: 0.4
+      y: 0.55
+      width: 0.2
+      height: 0.15
+  showCompareRegions: 1
+  regionComparison: 
+  movableLight: 1
+  lightType: 0
+  spotlightOnly: 1
+  spotAim: 0
+  aimPointMM: {x: 0, y: 1, z: 0}
+  aimYawDeg: 0
+  aimPitchDeg: -45
+  spotAngleDeg: 30
+  spotSoftEdge: 0.25
+  directionalSoftnessDeg: 1
+  lightPositionMM: {x: -8, y: 10, z: -6}
+  lightObject: {fileID: 0}
+  orbitRadiusMM: 12
+  orbitHeightMM: 8
+  orbitSpeedDegPerSec: 30
+  lightSizeMM: 1
+  movableLightIntensity: 8
+  lightKelvin: 5600
+  showLightBall: 1
+  moveLightWithKeys: 1
+  lightKeySpeedMMPerSec: 10
+  samplesAccumulated: 0
+  useSpread: 1
+  spreadDistanceMM: 0.07
+  spreadInPixels: 0
+  housingIrReflectance: 0.04
+  strayBounces: 1
+  strayEveryNFrames: 1
+  lensGhosts: 1
+  naturalFalloff: 1
+  sensorView: 0
+  strayLightPct: 0
+  naturalFalloffEdgePct: 98.34301
+  naturalFalloffCornerPct: 96.72686
+  sensorOpacity: 0.35
+  gridCells: {x: 30, y: 30}
+  gridLineWidth: 0.06
+  gridLineColor: {r: 0.45, g: 0.8, b: 0.9, a: 1}
+  borderWidth: 0.12
+  borderColor: {r: 0.85, g: 0.95, b: 1, a: 1}
+  patchCenter: {x: 0, y: -1, z: 0}
+  patchSize: 10
+  surface: {fileID: 0}
+  marksActive: 1
+  markCount: 4
+  markSizeScale: 1
+  markLineWidthMM: 0.04
+  groupsPerTile: 3
+  markSeed: 3220
+  markReflectance: 0.05
+  markList: 
+  surfaceInUse: 
+  surfaceHeightMinMM: 0
+  surfaceHeightMaxMM: 0
+  surfaceRoughnessRmsMM: 0
+  surfaceReflectance: 0
+  vectorThicknessMM: 0.003
+  intensityClamp: 5000
+--- !u!114 &963194245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6de8c17c3d54b624f8494989001d1f63, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  traceShader: {fileID: 7200000, guid: d0ddaa64393d803489e41bf08e598327, type: 3}
+  sensorShader: {fileID: 7200000, guid: 79d95e046e6af65428a7fd06362f1ff1, type: 3}
+  postShader: {fileID: 7200000, guid: 29e99d65df8293343bca266db13cc3f9, type: 3}
+  focusShader: {fileID: 7200000, guid: 4e3e42d9a7a8afc4a9ea04801ae2406b, type: 3}
+  denoiseShader: {fileID: 7200000, guid: 4bf606ca5b9714e4a967f4b04b5382b5, type: 3}
+  ledRadiantIntensityMWsr: 3
+  ledTestCurrentMA: 20
+  ledDriveCurrentMA: 60
+  ledPipeTransmission: 1
+  ledBeamAngleDeg: 100
+  ledSizeVersion: 1
+  ledBodySizeMM: {x: 1.6, y: 0.8, z: 0.6}
+  ledBaseMM: 0.25
+  ledWindowRadiusMM: 0.3
+  lightIntensity: 150000
+  shieldBottomHeightMM: 0.6
+  mouseSizeLimitMM: {x: 17.5, y: 17.5}
+  mouseHeightLimitMM: 3
+  surfaceToLensMM: 4.343106
+  heightLimitMM: 2.5
+  chipHeightMM: 0.665
+  chipGlassToWaferMM: 0.405
+  chipGlassIndex: 1.51
+  refocusForGlass: 1
+  sensorOffsetMM: {x: -0.0031, y: 0.3282}
+  showLensPart: 1
+  lensPartFlangeDiameterMM: 42
+  lensPartFlangeFlatsMM: 39.5
+  lensPartFlangeThicknessMM: 1.3
+  lensPartFlangeOffsetMM: 2.1
+  lensPartHousingHeightMM: 5.05
+  lensPartTopWidthMM: 8
+  lensPartTopLengthMM: 15
+  lensPartSideSlope: 1
+  lensPartWallMM: 0.8
+  lensPartBossHoleMM: 4.3
+  lensPartPipeTopMM: 10.45
+  lensPartPipeReachMM: 14.53
+  lensPartPipeWidthMM: 6
+  lensPartExitBelowMM: 1.15
+  lensPartExitOuterMM: 9.85
+  lensPartExitLengthMM: 2
+  lensPartPipeTowardPlusZ: 1
+  datasheetPackage: 1
+  packageBodyMM: {x: 9.1, y: 3.1, z: 9.9}
+  packageLidHeightMM: 7.45
+  packageBossDiameterMM: 4.12
+  packageBossHeightMM: 1.4
+  packageClearPathMM: 0.7
+  packageApertureFromEdgeMM: {x: 4.55, y: 3.92}
+  packagePinPitchMM: 2
+  packagePinStaggerMM: 1
+  packagePinWidthMM: 0.5
+  packagePinShoulderWidthMM: 0.9
+  packagePinThicknessMM: 0.25
+  packagePinSpanMM: 12.85
+  packagePinShoulderBelowTopMM: 1
+  packagePinLengthMM: 5.15
+  packageEdgeRoundMM: 0.15
+  packageStatus: 
+  chipBodyWidthMM: 1.5366
+  chipBodyDepthMM: 1.8756
+  chipToWallGapMM: 0
+  housingWallMM: 0.2
+  housingFloorMM: 0.05
+  motion: 0
+  mouseStartXZ: {x: 0, y: 0}
+  motionAmplitude: {x: 1, y: 0}
+  motionFrequencyHz: 0.25
+  lensFromDatasheet: 1
+  lensObjectToImageMM: 8.823
+  lensNumericalAperture: 0.13
+  lensIndexDatasheet: 1.5818
+  lensReferencePlaneMM: 2.4
+  lensDiameterMM: 1.1388719
+  enableLensVisuals: 1
+  refractiveIndex: 1.5818
+  lensEdgeThicknessMM: 0.05
+  useRealLens: 1
+  lensStatus: 'Sharp 1:1, but over the height limit: reduce a.'
+  focalLengthMM: 2.1551359
+  curvatureRadiusMM: 2.4736218
+  centerThicknessMM: 0.1828702
+  principalPlaneOffsetMM: 0.058601186
+  lensCenterToSensorMM: 4.4798937
+  gapMM: 4.251671
+  sensorToSurfaceMM: 8.822999
+  surfaceToChipTopMM: 9.082999
+  glassFeltThicknessMM: 0.26821193
+  focusShiftMM: 0.13678807
+  dieHeightMM: 8.822999
+  glassBottomHeightMM: 8.417999
+  glassTransmissionPct: 95.8715
+  pixelSizeMM: 0.02652
+  underHeightLimit: 0
+  magnificationResult: 1
+  fNumber: 1.8923427
+  fieldOfViewMM: {x: 0.7956, y: 0.7956}
+  pinholeDiameterMM: 1.1388719
+  floorAboveLensCenterMM: 0.0914351
+  floorUndersideHeightMM: 4.4345407
+  floorTopHeightMM: 4.484541
+  housingHeightMM: 4.6484585
+  housingOutsideSizeMM: {x: 1.9366, y: 2.2756}
+  floorToChipAirMM: 3.933458
+  holderSizeMM: {x: 1.5366, y: 1.8756}
+  holderBottomHeightMM: 4.3181057
+  holderTopHeightMM: 4.4345407
+  holderThicknessMM: 0.11643505
+  lightAtHalfwayPct: 100
+  lightAtEdgePct: 100
+  lightAtCornerPct: 100
+  ledStatus: 'The LED is over the mouse height limit: the lens light pipe is taller
+    than the limit.'
+  ledSpotIrradianceWm2: 54.159393
+  ledVsPlacement45: 1.0412683
+  ledDistanceFromAxisMM: 7.8500004
+  ledToSpotMM: 8.974688
+  ledLowestPointMM: 7.2451487
+  ledHighestPointMM: 8.192878
+  ledNearestZMM: 16.128899
+  ledFarthestZMM: 16.949377
+  angleAtNearEdgeDeg: 30.272976
+  angleAtFarEdgeDeg: 27.807764
+  beamPower: 1.5684161
+  beamAtPatchCornersPct: 99.79455
+  usefulLightAtShieldMM: 0.6367989
+  fogLightAtShieldMM: 4.259307
+  shieldPassesUsefulLight: 0
+  shieldBlocksFogLight: 1
+  mouseHighestPointMM: 9.082999
+  fitsInMouse: 0
+  sensorSize: {x: 0.7956, y: 0.7956}
+  sensorColor: {r: 0.05, g: 0.35, b: 0.45, a: 1}
+  subSamplesPerSide: 8
+  raysPerFrame: 0
+  sensorExposure: 1
+  mainViewBounces: 3
+  showSurface: 1
+  showMarks: 1
+  showGroundPlane: 1
+  showLedBody: 1
+  showLedGlow: 1
+  showLens: 1
+  showLensHolder: 1
+  showHousingFloor: 1
+  showHousingWalls: 1
+  showChipGlass: 1
+  showSiliconDie: 1
+  showSensorPlane: 1
+  showSensorImage: 1
+  showSensorGrid: 1
+  showArrowsUp: 1
+  showArrowsDown: 1
+  showAxes: 1
+  realCaseLook: 1
+  showCaseTop: 1
+  showCasePins: 1
+  pinWidthMM: 0.12
+  pinThicknessMM: 0.05
+  pinOutMM: 0.12
+  pinRiseMM: 0.4
+  pinExitBelowTopMM: 0.12
+  caseEdgeRoundMM: 0.05
+  realLedLook: 1
+  ledDieGlow: 3
+  samplesPerFrame: 2
+  pathBounces: 4
+  paperShadows: 0
+  fireflyClamp: 20
+  toneMapper: 0
+  exposureEV: 0
+  whiteBalanceK: 6500
+  environmentMap: {fileID: 0}
+  environmentIntensity: 1
+  environmentRotationDeg: 0
+  background: 0
+  backdropColor: {r: 0.045, g: 0.047, b: 0.052, a: 1}
+  floorColor: {r: 0.2, g: 0.2, b: 0.21, a: 1}
+  studioLights: 1
+  keyLight:
+    on: 1
+    azimuthDeg: 40
+    elevationDeg: 55
+    distanceMM: 40
+    sizeMM: 30
+    intensity: 6
+    kelvin: 5600
+  fillLight:
+    on: 1
+    azimuthDeg: -70
+    elevationDeg: 30
+    distanceMM: 50
+    sizeMM: 40
+    intensity: 2
+    kelvin: 6500
+  rimLight:
+    on: 1
+    azimuthDeg: 200
+    elevationDeg: 35
+    distanceMM: 45
+    sizeMM: 20
+    intensity: 5
+    kelvin: 7500
+  ledViewStrength: 1
+  caseRoughness: 0.55
+  goldRoughness: 0.25
+  dieRoughness: 0.2
+  epoxyRoughness: 0.06
+  energyCompensation: 1
+  spectralRendering: 1
+  spectralWhiteK: 6504
+  glassDispersionB: 0.0042
+  physicalCase: 1
+  moldVdiGrade: 27
+  moldGrainUM: 20
+  moldSkinRoughness: 0.3
+  moldCompoundIndex: 1.57
+  fillerSpacingUM: 30
+  fillerRadiusUM: 6
+  fillerExposedShare: 0.35
+  fillerBrightness: 0.12
+  laserMarkDepthUM: 25
+  ledClearVolume: 1
+  ledViewPeakNm: 650
+  ledSpectrumFwhmNm: 20
+  ledEpoxyIndex: 1.5
+  epoxyAbsorptionPerMM: 0.03
+  ledDieSizeMM: 0.3
+  physicalDieBrightness: 1
+  physicalPaper: 1
+  fiberSurfaceRoughness: 0.5
+  celluloseIndex: 1.53
+  inkRoughness: 0.35
+  inkIndex: 1.55
+  brightenerStrength: 0.2
+  moldRaResultUM: 0
+  moldRoughnessResult: 0
+  ledViewLuminanceResult: 0
+  paperSlopeRmsResult: 0
+  brightenerQuantumYieldResult: 0
+  realGeometry: 1
+  ledEdgeRoundMM: 0.04
+  pinRoundness: 0.8
+  realMarkingText: 1
+  markingLine1: PAW3220
+  markingLine2: LU-TJDU
+  showPcb: 0
+  pcbSizeMM: {x: 12, y: 12}
+  pcbThicknessMM: 0.6
+  pcbGapMM: 0.05
+  depthOfField: 1
+  apertureDiameterMM: 0.6
+  autoFocus: 1
+  focusDistanceMM: 20
+  bloomStrength: 0.1
+  bloomThreshold: 1.5
+  vignette: 0.25
+  chromaticAberration: 0
+  denoise: 1
+  denoiseStrength: 1
+  denoisePasses: 4
+  fastPreviewWhileMoving: 1
+  previewResolution: 2
+  previewBounces: 2
+  stillDelaySec: 0.15
+  showStats: 1
+  screenshotKey: 293
+  screenshotSamples: 512
+  saveExr: 0
+  environmentSampling: 1
+  studioLightsByPower: 1
+  ledAreaLight: 1
+  environmentTableStatus: 
+  rayCones: 1
+  physicalCamera: 0
+  sceneNitsPerUnit: 100
+  cameraSensor: 0
+  fullWellElectrons: 30000
+  readNoiseElectrons: 3
+  baseIso: 100
+  sensorIso: 100
+  adcBits: 12
+  noiseSeed: 1
+  physicalCameraResult: 
+  guidesThroughClear: 1
+  perPixelNoise: 1
+  referencePhoto: {fileID: 0}
+  photoView: 0
+  photoSplit: 0.5
+  differenceGain: 4
+  photoIsLinear: 0
+  photoExposureEV: 0
+  furnaceTest: 0
+  photoComparison: 
+  suggestedExposureEV: 0
+  suggestedWhiteGain: {x: 1, y: 1, z: 1}
+  meanAbsError255: 0
+  psnrDb: 0
+  ssim: 0
+  furnaceResult: 
+  measuredPaper: 0
+  paperReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.55
+      inSlope: 0.0034999996
+      outSlope: 0.0034999996
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.62
+      inSlope: 0.00475
+      outSlope: 0.00475
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.74
+      inSlope: 0.005
+      outSlope: 0.005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 440
+      value: 0.82
+      inSlope: 0.0027500005
+      outSlope: 0.0027500005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.85
+      inSlope: 0.000666667
+      outSlope: 0.000666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 500
+      value: 0.86
+      inSlope: 0.00014285701
+      outSlope: 0.00014285701
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 0.87
+      inSlope: 0.0000999999
+      outSlope: 0.0000999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0.88
+      inSlope: 0.0000555555
+      outSlope: 0.0000555555
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.88
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredInk: 0
+  inkReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  measuredCase: 0
+  caseReflectanceCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0.4086
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponse: 0
+  cameraRedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.0009999999
+      outSlope: 0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.04
+      inSlope: 0.00085714285
+      outSlope: 0.00085714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 450
+      value: 0.06
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 480
+      value: 0.02
+      inSlope: -0.00011111109
+      outSlope: -0.00011111109
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 540
+      value: 0.05
+      inSlope: 0.004222222
+      outSlope: 0.004222222
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 570
+      value: 0.4
+      inSlope: 0.015833333
+      outSlope: 0.015833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 600
+      value: 1
+      inSlope: 0.0058333334
+      outSlope: 0.0058333334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 630
+      value: 0.75
+      inSlope: -0.0125
+      outSlope: -0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.25
+      inSlope: -0.012
+      outSlope: -0.012
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 690
+      value: 0.03
+      inSlope: -0.004166667
+      outSlope: -0.004166667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 720
+      value: 0
+      inSlope: -0.00033333333
+      outSlope: -0.00033333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraGreenCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0
+      inSlope: 0.00049999997
+      outSlope: 0.00049999997
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 420
+      value: 0.02
+      inSlope: 0.0015
+      outSlope: 0.0015
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 0.12
+      inSlope: 0.0075714285
+      outSlope: 0.0075714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.55
+      inSlope: 0.012571429
+      outSlope: 0.012571429
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 530
+      value: 1
+      inSlope: 0.0042857146
+      outSlope: 0.0042857146
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 560
+      value: 0.85
+      inSlope: -0.010833333
+      outSlope: -0.010833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 590
+      value: 0.35
+      inSlope: -0.012833334
+      outSlope: -0.012833334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0.08
+      inSlope: -0.004857143
+      outSlope: -0.004857143
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 660
+      value: 0.01
+      inSlope: -0.0009999999
+      outSlope: -0.0009999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 700
+      value: 0
+      inSlope: -0.00008333333
+      outSlope: -0.00008333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraBlueCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 380
+      value: 0.05
+      inSlope: 0.0125
+      outSlope: 0.0125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 400
+      value: 0.3
+      inSlope: 0.015000001
+      outSlope: 0.015000001
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 430
+      value: 0.8
+      inSlope: 0.011666667
+      outSlope: 0.011666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 460
+      value: 1
+      inSlope: -0.0025000006
+      outSlope: -0.0025000006
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 490
+      value: 0.65
+      inSlope: -0.013
+      outSlope: -0.013
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 520
+      value: 0.22
+      inSlope: -0.01
+      outSlope: -0.01
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 550
+      value: 0.05
+      inSlope: -0.0034999999
+      outSlope: -0.0034999999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 580
+      value: 0.01
+      inSlope: -0.0007142857
+      outSlope: -0.0007142857
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 620
+      value: 0
+      inSlope: -0.00005
+      outSlope: -0.00005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 780
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cameraResponseResult: 
+  dieFilms: 1
+  dieOxideNM: 600
+  dieNitrideNM: 500
+  dieFilmVariation: 0.03
+  compareRegions:
+  - name: Paper
+    area:
+      serializedVersion: 2
+      x: 0.05
+      y: 0.05
+      width: 0.25
+      height: 0.2
+  - name: Case top
+    area:
+      serializedVersion: 2
+      x: 0.4
+      y: 0.55
+      width: 0.2
+      height: 0.15
+  showCompareRegions: 1
+  regionComparison: 
+  movableLight: 1
+  lightType: 1
+  spotlightOnly: 1
+  spotAim: 0
+  aimPointMM: {x: 0, y: 1, z: 0}
+  aimYawDeg: 0
+  aimPitchDeg: -45
+  spotAngleDeg: 30
+  spotSoftEdge: 0.25
+  directionalSoftnessDeg: 1
+  lightPositionMM: {x: -8, y: 10, z: -6}
+  lightObject: {fileID: 0}
+  orbitRadiusMM: 12
+  orbitHeightMM: 8
+  orbitSpeedDegPerSec: 30
+  lightSizeMM: 1
+  movableLightIntensity: 8
+  lightKelvin: 5600
+  showLightBall: 1
+  moveLightWithKeys: 1
+  lightKeySpeedMMPerSec: 10
+  samplesAccumulated: 0
+  useSpread: 1
+  spreadDistanceMM: 0.07
+  spreadInPixels: 0
+  housingIrReflectance: 0.04
+  strayBounces: 1
+  strayEveryNFrames: 1
+  lensGhosts: 1
+  naturalFalloff: 1
+  sensorView: 0
+  strayLightPct: 0
+  naturalFalloffEdgePct: 98.34301
+  naturalFalloffCornerPct: 96.72686
+  sensorOpacity: 0.35
+  gridCells: {x: 30, y: 30}
+  gridLineWidth: 0.06
+  gridLineColor: {r: 0.45, g: 0.8, b: 0.9, a: 1}
+  borderWidth: 0.12
+  borderColor: {r: 0.85, g: 0.95, b: 1, a: 1}
+  patchCenter: {x: 0, y: -1, z: 0}
+  patchSize: 10
+  surface: {fileID: 11400000, guid: e28f54bf46725154e913a012bafd6c08, type: 2}
+  marksActive: 1
+  markCount: 4
+  markSizeScale: 1
+  markLineWidthMM: 0.04
+  groupsPerTile: 3
+  markSeed: 3220
+  markReflectance: 0.05
+  markList: 
+  surfaceInUse: 
+  surfaceHeightMinMM: 0
+  surfaceHeightMaxMM: 0
+  surfaceRoughnessRmsMM: 0
+  surfaceReflectance: 0
+  vectorThicknessMM: 0.003
+  intensityClamp: 5000
+--- !u!1 &1046584763
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1046584767}
+  - component: {fileID: 1046584766}
+  - component: {fileID: 1046584765}
+  - component: {fileID: 1046584764}
+  m_Layer: 0
+  m_Name: Cube
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!65 &1046584764
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046584763}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &1046584765
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046584763}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1046584766
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046584763}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!4 &1046584767
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046584763}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.87, y: 0.81, z: -0.51}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 963194228}
+  - {fileID: 705507995}
+  - {fileID: 1046584767}

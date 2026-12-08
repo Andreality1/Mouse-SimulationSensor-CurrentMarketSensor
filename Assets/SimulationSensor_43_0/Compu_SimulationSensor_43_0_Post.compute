@@ -1,0 +1,222 @@
+// Compu_SimulationSensor_43_0_Post.compute
+// 40_0: tone map and bloom (CSFinal, CSBloomPre, CSBloomBlur) and the camera sensor (CSCameraRaw).
+// Shared code: Compu_SimulationSensor_43_0_Common.hlsl
+// 41_0: with the camera response on, the picture holds the camera's raw RGB; a 3 x 3 color matrix turns it into sRGB
+//       (after demosaicing when the camera sensor is on).
+// 40_0 step 8: the picture can be taken by a camera sensor - Bayer RGGB photosites with photon shot noise, read noise,
+//       clipping at full well and an ADC - then demosaiced (Malvar, He, Cutler 2004) and shown through the sRGB camera
+//       curve. The lens effects (color fringe, glow, darker corners) and the exposure act in front of the sensor.
+// 40_0 step 10: comparison with a real photo (split, blend, difference) and the white-furnace error view.
+
+#pragma kernel CSFinal
+#pragma kernel CSBloomPre
+#pragma kernel CSBloomBlur
+#pragma kernel CSCameraRaw
+
+#include "Compu_SimulationSensor_43_0_Common.hlsl"
+
+
+RWTexture2D<float4> Result;
+
+// ---------- final picture: exposure, white balance, tone curve ----------
+Texture2D<float4> _PostSrc;          // accumulated linear picture
+float  _Exposure;                    // 2 ^ EV, or (40_0) the physical camera exposure
+float4 _WhiteBalance;                // rgb gain
+// 34_0 phase 6
+Texture2D<float4> _BloomTex;         // glow picture (quarter size)
+SamplerState sampler_BloomTex;       // bilinear + clamp, from the texture settings
+float  _BloomStrength;
+float  _Vignette;                    // 0 = none, 1 = strong dark corners
+float  _ChromAb;                     // color fringe at the picture corners, in pixels
+int    _ToneMapper;                  // 0 = AgX, 1 = ACES, 2 = Reinhard
+// 40_0 step 8: camera sensor
+RWTexture2D<float> _RawDst;          // CSCameraRaw output: one value per photosite (the color of its filter)
+Texture2D<float> _RawSrc;            // the same, read by CSFinal
+float4 _CamSensor;                   // x = full well (electrons), y = read noise (electrons), z = ISO / base ISO, w = 1 = on
+float4 _CamAdc;                      // x = ADC levels (2^bits - 1), y = noise seed (one photo)
+// 40_0 step 10: validation
+Texture2D<float4> _PhotoTex;         // reference photo
+SamplerState sampler_PhotoTex;       // from the texture settings
+float4 _PhotoMode;                   // x = 0 off, 1 split, 2 blend, 3 difference, 4 photo only; y = split / blend; z = difference gain; w = 1 = linear photo
+float4 _PhotoMode2;                  // x = exposure of a linear photo, y = 1 = the photo is sampled as linear: encode it to display values
+float  _FurnaceView;                 // 1 = white-furnace error view
+// 41_0: camera response
+float4x4 _CamCcm;                    // camera raw RGB -> linear sRGB (fitted in the C# script)
+float  _CamSpectral;                 // 1 = the picture holds camera raw RGB
+
+float3 LinearToSRGB33(float3 c) {
+    c = saturate(c);
+    float3 lo = c * 12.92f;
+    float3 hi = 1.055f * pow(max(c, 1e-6f), 1.0f / 2.4f) - 0.055f;
+    return float3(c.x <= 0.0031308f ? lo.x : hi.x, c.y <= 0.0031308f ? lo.y : hi.y, c.z <= 0.0031308f ? lo.z : hi.z);
+}
+
+// AgX (the tone curve Blender uses by default), compact fit by B. Wrensch. Returns display values.
+float3 TonemapAgX33(float3 c) {
+    c = max(c, 1e-10f);
+    float3 v = float3(dot(c, float3(0.842479062253094f, 0.0784335999999992f, 0.0792237451477643f)),
+                      dot(c, float3(0.0423282422610123f, 0.878468636469772f, 0.0791661274605434f)),
+                      dot(c, float3(0.0423756549057051f, 0.0784336f, 0.879142973793104f)));
+    v = (clamp(log2(v), -12.47393f, 4.026069f) + 12.47393f) / 16.499999f;
+    float3 x2 = v * v, x4 = x2 * x2;
+    v = 15.5f * x4 * x2 - 40.14f * x4 * v + 31.96f * x4 - 6.868f * x2 * v + 0.4298f * x2 + 0.1191f * v - 0.00232f;
+    return saturate(float3(dot(v, float3(1.19687900512017f, -0.0980208811401368f, -0.0990297440797205f)),
+                           dot(v, float3(-0.0528968517574562f, 1.15190312990417f, -0.0989611768448433f)),
+                           dot(v, float3(-0.0529716355144438f, -0.0980434501171241f, 1.15107367264116f))));
+}
+
+// The chosen tone curve (linear -> display values)
+float3 ToneMap40(float3 c) {
+    c = max(c, 0.0f);
+    if (_ToneMapper == 0) return TonemapAgX33(c);
+    if (_ToneMapper == 1) return LinearToSRGB33((c * (2.51f * c + 0.03f)) / (c * (2.43f * c + 0.59f) + 0.14f));
+    return LinearToSRGB33(c / (c + 1.0f));
+}
+
+// 41_0: camera raw RGB -> linear sRGB (only with the camera response on)
+float3 CamToSrgb41(float3 c) { return _CamSpectral > 0.5f ? max(mul((float3x3)_CamCcm, c), 0.0f) : c; }
+
+// 40_0: lens and exposure in front of the sensor - color fringe, exposure, glow, darker corners (linear values)
+float3 Optics40(int2 p, uint w, uint h) {
+    float2 uv = (float2(p) + 0.5f) / float2(w, h);
+    float2 vq = (uv - 0.5f) * 2.0f;
+    float3 c = _PostSrc[p].rgb;
+    if (_ChromAb > 0.0f) {   // 34_0: red and blue shifted a little apart toward the corners, as in a real lens
+        int2 off = int2(round(vq * (0.5f * dot(vq, vq) * _ChromAb)));
+        int2 maxP = int2(w, h) - 1;
+        c.r = _PostSrc[clamp(p + off, int2(0, 0), maxP)].r;
+        c.b = _PostSrc[clamp(p - off, int2(0, 0), maxP)].b;
+    }
+    c *= _Exposure;
+    if (_BloomStrength > 0.0f) c += _BloomTex.SampleLevel(sampler_BloomTex, uv, 0).rgb * _BloomStrength;
+    c *= 1.0f - _Vignette * smoothstep(0.35f, 1.6f, dot(vq, vq));
+    return max(c, 0.0f);
+}
+
+// 40_0 step 8: two normal random numbers for a photosite, fixed for a seed (the noise of one photo)
+uint Hash40(uint h) {
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+    return h;
+}
+float2 Gauss40(uint2 p, uint seed) {
+    uint h1 = Hash40(p.x * 73856093u ^ p.y * 19349663u ^ seed * 83492791u);
+    uint h2 = Hash40(h1 + 0x9E3779B9u);
+    float u1 = max(((float)(h1 >> 8) + 0.5f) / 16777216.0f, 1e-7f);
+    float u2 = ((float)(h2 >> 8) + 0.5f) / 16777216.0f;
+    float r = sqrt(-2.0f * log(u1));   // Box-Muller
+    return r * float2(cos(6.2831853f * u2), sin(6.2831853f * u2));
+}
+
+// 40_0 step 8: one photosite of an RGGB Bayer sensor (red at even x and even y). Electrons = value x the electrons that
+// fill the ADC at this ISO (full well / ISO gain), at most the full well; photon shot noise (Poisson, as a normal with
+// variance = electrons) and read noise; clipped; quantized by the ADC.
+[numthreads(8, 8, 1)]
+void CSCameraRaw(uint3 id : SV_DispatchThreadID) {
+    uint w, h;
+    _RawDst.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    float3 c = Optics40(int2(id.xy), w, h);
+    uint site = (id.x & 1u) + (id.y & 1u);                   // 0 = red, 1 = green, 2 = blue
+    float v = site == 0u ? c.r : (site == 1u ? c.g : c.b);
+    float eMax = _CamSensor.x / max(_CamSensor.z, 1e-3f);
+    float e = min(v * eMax, _CamSensor.x);
+    float2 g = Gauss40(id.xy, (uint)abs(_CamAdc.y));
+    float n = e + sqrt(max(e, 0.0f)) * g.x + _CamSensor.y * g.y;
+    float q = saturate(n / max(eMax, 1e-6f));
+    _RawDst[id.xy] = round(q * _CamAdc.x) / max(_CamAdc.x, 1.0f);
+}
+
+// Photosite value; mirrored at the picture edge (keeps the color pattern)
+float Raw40(int2 p, int2 maxP) {
+    int2 q = abs(p);
+    q = maxP - abs(maxP - q);
+    return _RawSrc[q];
+}
+
+// 40_0 step 8: Malvar, He, Cutler (2004) demosaicing - bilinear interpolation corrected by the gradient of the
+// photosite's own color, 5 x 5 taps
+float3 Demosaic40(int2 p, int2 maxP) {
+    float C  = Raw40(p, maxP);
+    float Ax = Raw40(p + int2(-1, 0), maxP) + Raw40(p + int2(1, 0), maxP);
+    float Ay = Raw40(p + int2(0, -1), maxP) + Raw40(p + int2(0, 1), maxP);
+    float Bx = Raw40(p + int2(-2, 0), maxP) + Raw40(p + int2(2, 0), maxP);
+    float By = Raw40(p + int2(0, -2), maxP) + Raw40(p + int2(0, 2), maxP);
+    float D  = Raw40(p + int2(-1, -1), maxP) + Raw40(p + int2(1, -1), maxP) + Raw40(p + int2(-1, 1), maxP) + Raw40(p + int2(1, 1), maxP);
+    float gAtRB  = (4.0f * C + 2.0f * (Ax + Ay) - (Bx + By)) * 0.125f;   // green at a red or blue site
+    float fromLR = (5.0f * C + 4.0f * Ax - Bx - D + 0.5f * By) * 0.125f;  // the color of the left / right neighbours
+    float fromUD = (5.0f * C + 4.0f * Ay - By - D + 0.5f * Bx) * 0.125f;  // the color of the upper / lower neighbours
+    float fromXY = (6.0f * C + 2.0f * D - 1.5f * (Bx + By)) * 0.125f;     // the color of the diagonal neighbours
+    bool xo = (p.x & 1) != 0, yo = (p.y & 1) != 0;
+    if (!xo && !yo) return max(float3(C, gAtRB, fromXY), 0.0f);    // red site
+    if (xo && yo)   return max(float3(fromXY, gAtRB, C), 0.0f);    // blue site
+    if (xo)         return max(float3(fromLR, C, fromUD), 0.0f);   // green in a red row (red left / right, blue above / below)
+    return max(float3(fromUD, C, fromLR), 0.0f);                   // green in a blue row (blue left / right, red above / below)
+}
+
+// ---------- 34_0 bloom: glow around very bright spots (quarter-size picture) ----------
+RWTexture2D<float4> _BloomDst;
+Texture2D<float4> _BloomSrc;
+int2  _BlurDir;                      // (step, 0) or (0, step)
+float _BloomThreshold;               // brightness (after exposure) where the glow starts
+
+[numthreads(8, 8, 1)]
+void CSFinal(uint3 id : SV_DispatchThreadID) {
+    uint w, h;
+    Result.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    float2 uv = (float2(id.xy) + 0.5f) / float2(w, h);
+    bool sensor = _CamSensor.w > 0.5f;
+    float3 outC;
+    if (sensor) outC = LinearToSRGB33(CamToSrgb41(Demosaic40(int2(id.xy), int2(w, h) - 1)) * _WhiteBalance.rgb);   // 40_0 step 8 (41_0: color matrix)
+    else outC = ToneMap40(CamToSrgb41(Optics40(int2(id.xy), w, h)) * _WhiteBalance.rgb);
+    if (_FurnaceView > 0.5f) {   // 40_0 step 10: white furnace error - green = 1, red = above 1, blue = below 1 (full color at 10 %)
+        float e = clamp((Lum33(_PostSrc[id.xy].rgb) - 1.0f) * 10.0f, -1.0f, 1.0f);
+        outC = lerp(float3(0.10f, 0.75f, 0.15f), e >= 0.0f ? float3(1.0f, 0.15f, 0.10f) : float3(0.15f, 0.30f, 1.0f), abs(e));
+    }
+    if (_PhotoMode.x > 0.5f) {   // 40_0 step 10: a real photo of the same view, as display values
+        float3 ph = _PhotoTex.SampleLevel(sampler_PhotoTex, uv, 0).rgb;
+        if (_PhotoMode.w > 0.5f) ph = sensor ? LinearToSRGB33(ph * _PhotoMode2.x) : ToneMap40(ph * _PhotoMode2.x);
+        else if (_PhotoMode2.y > 0.5f) ph = LinearToSRGB33(ph);
+        if (_PhotoMode.x < 1.5f) {
+            outC = uv.x < _PhotoMode.y ? outC : ph;
+            if (abs(uv.x - _PhotoMode.y) * (float)w < 1.0f) outC = float3(1.0f, 1.0f, 1.0f);   // the split line
+        }
+        else if (_PhotoMode.x < 2.5f) outC = lerp(outC, ph, _PhotoMode.y);
+        else if (_PhotoMode.x < 3.5f) outC = saturate(abs(outC - ph) * _PhotoMode.z);
+        else outC = ph;
+    }
+    Result[id.xy] = float4(outC, 1.0f);
+}
+
+[numthreads(8, 8, 1)]
+void CSBloomPre(uint3 id : SV_DispatchThreadID) {
+    uint w, h;
+    _BloomDst.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    uint sw, sh;
+    _PostSrc.GetDimensions(sw, sh);
+    int2 maxP = int2(sw, sh) - 1;
+    float3 sum = float3(0.0f, 0.0f, 0.0f);
+    [loop] for (int y = 0; y < 4; y++)
+        [loop] for (int x = 0; x < 4; x++)
+            sum += _PostSrc[clamp(int2(id.xy) * 4 + int2(x, y), int2(0, 0), maxP)].rgb;
+    float3 c = sum * (_Exposure / 16.0f);
+    float l = Lum33(c);
+    c *= max(l - _BloomThreshold, 0.0f) / max(l, 1e-4f);
+    _BloomDst[id.xy] = float4(min(c, float3(64.0f, 64.0f, 64.0f)), 1.0f);
+}
+
+[numthreads(8, 8, 1)]
+void CSBloomBlur(uint3 id : SV_DispatchThreadID) {
+    uint w, h;
+    _BloomDst.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    int2 maxP = int2(w, h) - 1;
+    static const float gw[5] = { 0.2270270f, 0.1945946f, 0.1216216f, 0.0540541f, 0.0162162f };
+    float3 sum = _BloomSrc[id.xy].rgb * gw[0];
+    [loop] for (int k = 1; k < 5; k++) {
+        sum += _BloomSrc[clamp(int2(id.xy) + _BlurDir * k, int2(0, 0), maxP)].rgb * gw[k];
+        sum += _BloomSrc[clamp(int2(id.xy) - _BlurDir * k, int2(0, 0), maxP)].rgb * gw[k];
+    }
+    _BloomDst[id.xy] = float4(sum, 1.0f);
+}

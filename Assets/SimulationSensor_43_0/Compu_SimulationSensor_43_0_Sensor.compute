@@ -1,0 +1,398 @@
+// Compu_SimulationSensor_43_0_Sensor.compute
+// 41_0 (same as 39_0): sensor image (CSSensor4, CSSensor8, CSSensor16). Shared code: Compu_SimulationSensor_43_0_Common.hlsl
+
+#pragma kernel CSSensor4
+#pragma kernel CSSensor8
+#pragma kernel CSSensor16
+
+#include "Compu_SimulationSensor_43_0_Common.hlsl"
+
+float  _GlassBottomY;        // 23_0: chip glass bottom (chip face) height
+float  _GlassIndex;          // 23_0: chip glass index at 850 nm
+float  _GlassShift;          // 23_0: glass thickness - thickness / index (apparent rise of the die)
+float  _SensorImageDist;
+float  _ObjectDist;
+float  _SensorBlend;
+float  _HousingReflectance;  // 24_0: matte reflectance of the black housing at 850 nm
+int    _StrayBounces;        // 24_0: housing bounces followed for stray light (0 = off)
+float  _LensGhosts;          // 24_0: 1 = lens faces reflect or pass at random (Fresnel), 0 = only weaken the ray
+float  _NaturalFalloff;      // 24_0: 1 = cos^4 falloff toward the sensor edges
+int    _SensorView;
+float  _StrayThisFrame;      // 25_0: 1 = trace the stray ray this frame, 0 = keep the last stray value
+float  _LensEdge;
+float  _UseRealLens;
+
+void IntersectLensEdge(Ray ray, inout HitRecord bestHit, float3 c, int matID) {
+    float2 d = ray.direction.xz;
+    float a2 = dot(d, d);
+    if (a2 < 1e-8f) return;
+    float2 o = ray.origin.xz - c.xz;
+    float b = dot(o, d);
+    float cc = dot(o, o) - _LensRadius * _LensRadius;
+    float disc = b * b - a2 * cc;
+    if (disc < 0.0f) return;
+    float sq = sqrt(disc);
+    [unroll]
+    for (int j = 0; j < 2; j++) {
+        float t = ((j == 0) ? (-b - sq) : (-b + sq)) / a2;
+        if (t > T_EPS && t < bestHit.t) {
+            float3 p = ray.origin + t * ray.direction;
+            if (abs(p.y - c.y) <= 0.5f * _LensEdge * 1.0001f) {
+                float2 dxz = (p.xz - c.xz) / max(_LensRadius, 1e-6f);
+                bestHit.didIntersect = true;
+                bestHit.t = t;
+                bestHit.position = p;
+                bestHit.normal = float3(dxz.x, 0.0f, dxz.y);
+                bestHit.materialID = matID;
+            }
+        }
+    }
+}
+
+void IntersectLensGlass(Ray ray, inout HitRecord bestHit, float3 c, int matID) {
+    IntersectLensCap(ray, bestHit, c,  1.0f, matID);
+    IntersectLensCap(ray, bestHit, c, -1.0f, matID);
+    IntersectLensEdge(ray, bestHit, c, matID);
+}
+
+// Open-top box: floor with the pinhole plus four walls.
+void IntersectHousing(Ray ray, inout HitRecord bestHit, int matID) {
+    float3 c = _HousingCenter;
+    float hw = _HousingSize.x;
+    float hd = _HousingSize.z;
+    float y0 = c.y;
+    float y1 = c.y + _HousingSize.y;
+    float w  = _HousingWall;
+    float yw = min(_HousingWallBottom, y0);   // 16_0: walls extend below the floor as the light shield
+
+    IntersectHousingFloor(ray, bestHit, float3(c.x - hw, y0, c.z - hd), float3(c.x + hw, y0 + _HousingFloor, c.z + hd), _PinholeXZ, _PinholeRadius, matID);   // 23_0: hole on the lens axis
+    IntersectHousingBox(ray, bestHit, float3(c.x - hw,     yw, c.z - hd),     float3(c.x - hw + w, y1, c.z + hd),     matID);
+    IntersectHousingBox(ray, bestHit, float3(c.x + hw - w, yw, c.z - hd),     float3(c.x + hw,     y1, c.z + hd),     matID);
+    IntersectHousingBox(ray, bestHit, float3(c.x - hw + w, yw, c.z - hd),     float3(c.x + hw - w, y1, c.z - hd + w), matID);
+    IntersectHousingBox(ray, bestHit, float3(c.x - hw + w, yw, c.z + hd - w), float3(c.x + hw - w, y1, c.z + hd),     matID);
+}
+
+// 14_0: matte (Lambertian) paper lit by the LED.
+// brightness = reflectance x cos(angle to LED) x (reference distance / distance)^2 x (1 if the LED is visible, 0 if a fiber blocks it)
+// 1.0 = perfect white paper facing the LED at the distance of the paper point on the sensor axis.
+float PaperShade(float3 pos, float3 normal, bool withShadow) {
+    float3 toL = _LightPosition.xyz - pos;
+    float d2 = max(dot(toL, toL), 1e-12f);
+    float3 Ldir = toL * rsqrt(d2);
+    float cosI = saturate(dot(normal, Ldir));
+    float vis = 1.0f;
+    if (withShadow && cosI > 0.0f) {
+        Ray sr;
+        sr.origin = pos + normal * (_PaperTexel * 0.05f);
+        sr.direction = Ldir;
+        sr.wavelength = 0.0f;
+        HitRecord sh;
+        sh.didIntersect = false;
+        sh.t = sqrt(d2);
+        sh.position = float3(0, 0, 0);
+        sh.normal = float3(0, 0, 0);
+        sh.materialID = 0;
+        IntersectRoughPatch(sr, sh, _PatchCenter, _PatchHalfSize, 9);
+        IntersectHousing(sr, sh, 14);   // 19_0: the walls (light shield) and floor can block the LED light too
+        if (sh.didIntersect) vis = 0.0f;
+    }
+    // 16_0: LED beam pattern, 1 along the aim (the paper spot under the lens), half at half the beam angle
+    float beam = pow(saturate(dot(-Ldir, _LedAim)), _LedBeamPower);
+    return SurfaceReflectance(pos) * cosI * (_PaperRefDist2 / d2) * beam * vis;   // 20_0: marks change the reflectance
+}
+
+// 30_0: LED light arriving at a paper point (no reflectance): cos(angle) x distance falloff x beam x visibility
+float LedIrradiance(float3 pos, float3 normal, bool withShadow) {
+    float3 toL = _LightPosition.xyz - pos;
+    float d2 = max(dot(toL, toL), 1e-12f);
+    float3 Ldir = toL * rsqrt(d2);
+    float cosI = saturate(dot(normal, Ldir));
+    float vis = 1.0f;
+    if (withShadow && cosI > 0.0f) {
+        Ray sr;
+        sr.origin = pos + normal * (_PaperTexel * 0.05f);
+        sr.direction = Ldir;
+        sr.wavelength = 0.0f;
+        HitRecord sh;
+        sh.didIntersect = false;
+        sh.t = sqrt(d2);
+        sh.position = float3(0, 0, 0);
+        sh.normal = float3(0, 0, 0);
+        sh.materialID = 0;
+        IntersectRoughPatch(sr, sh, _PatchCenter, _PatchHalfSize, 9);
+        IntersectHousing(sr, sh, 14);
+        if (sh.didIntersect) vis = 0.0f;
+    }
+    float beam = pow(saturate(dot(-Ldir, _LedAim)), _LedBeamPower);
+    return cosI * (_PaperRefDist2 / d2) * beam * vis;
+}
+
+// 30_0 (stage 7): paper brightness seen at P, with the light spreading inside the paper.
+// The light came in at P' near P: distance r = -SpreadDist x ln(u) (exponential), random direction, on the real bumpy surface.
+// brightness = LED light at P' x paper reflectance x ink pass at P' x ink pass at P.  SpreadDist = 0 gives PaperShade (29_0).
+float PaperShadeSpread(float3 pos, float3 normal, bool withShadow, inout uint rng) {
+    float result = 0.0f;
+    if (_SpreadDist <= 0.0f) {
+        result = PaperShade(pos, normal, withShadow);
+    } else {
+    float u = max(NextRandom(rng), 1e-6f);
+    float r = min(-_SpreadDist * log(u), 8.0f * _SpreadDist);
+    float a = 6.2831853f * NextRandom(rng);
+    float2 q = pos.xz + r * float2(cos(a), sin(a));
+    float2 qc = q - _PatchCenter.xz;
+    float e = _PaperTexel * 0.5f;
+    float h0 = SurfaceHeight(qc);
+    float hx = SurfaceHeight(qc + float2(e, 0)) - h0;
+    float hz = SurfaceHeight(qc + float2(0, e)) - h0;
+    float3 pIn = float3(q.x, _PatchCenter.y + h0, q.y);
+    float3 nIn = normalize(float3(-hx, e, -hz));
+    result = LedIrradiance(pIn, nIn, withShadow) * _PaperReflectance * InkPass(pIn) * InkPass(pos);
+    }
+    return result;
+}
+
+// 24_0: an empty hit record that only accepts hits nearer than tMax
+HitRecord NoHit(float tMax) {
+    HitRecord h;
+    h.didIntersect = false;
+    h.t = tMax;
+    h.position = float3(0, 0, 0);
+    h.normal = float3(0, 0, 0);
+    h.materialID = 0;
+    return h;
+}
+
+// 24_0: follows a ray that arrives at the real lens from above, through the lens, down to the paper.
+// Returns the paper light it finds (0 if the ray is lost). ghost = true if it reflected inside the lens on the way.
+// Lens Ghosts ON: each lens face reflects or passes at random with the Fresnel chance. OFF: the ray is only weakened (as before 24_0).
+float LensToPaper(Ray ray, float3 C, inout uint rng, out bool ghost, bool withShadow) {   // 26_0: withShadow
+    ghost = false;
+    float F0 = pow((_LensIndex - 1.0f) / (_LensIndex + 1.0f), 2.0f);
+    float weight = 1.0f;
+    bool inside = false;
+    bool exited = false;
+    [loop]
+    for (int k = 0; k < 8; k++) {
+        HitRecord lh = NoHit(1e20f);
+        IntersectLensGlass(ray, lh, C, 12);
+        if (!lh.didIntersect) break;
+
+        float3 N = lh.normal;
+        bool entering = dot(ray.direction, N) < 0.0f;
+        if (!entering && !inside) break;
+        if (!entering) N = -N;
+
+        float eta = entering ? (1.0f / _LensIndex) : _LensIndex;
+        float cosI = saturate(dot(-ray.direction, N));
+        float fres = F0 + (1.0f - F0) * pow(1.0f - cosI, 5.0f);
+        float3 refr = refract(ray.direction, N, eta);
+        bool tir = dot(refr, refr) < 1e-6f;
+
+        bool doReflect = false;
+        if (_LensGhosts > 0.5f) doReflect = tir || NextRandom(rng) < fres;
+        else { if (tir) break; weight *= (1.0f - fres); }
+
+        if (doReflect) {
+            if (!inside) break;                    // reflected off the outside of the lens: goes back up, lost
+            ghost = true;
+            ray.origin = lh.position;
+            ray.direction = normalize(reflect(ray.direction, N));
+            continue;
+        }
+        ray.origin = lh.position;
+        ray.direction = normalize(refr);
+        inside = entering;
+        if (!entering) { exited = true; break; }
+    }
+    if (!exited || ray.direction.y >= 0.0f) return 0.0f;   // lost, or left the lens upward
+
+    HitRecord hit = NoHit(1e20f);
+    IntersectRoughPatch(ray, hit, _PatchCenter, _PatchHalfSize, 9);
+    IntersectHousing(ray, hit, 14);   // 19_0: a housing hit before the paper gives black
+    if (hit.didIntersect && hit.materialID == 9)
+        return weight * PaperShadeSpread(hit.position, hit.normal, withShadow, rng);   // 30_0: light spreads inside the paper
+    return 0.0f;
+}
+
+// 22_0: one grid point inside one pixel. Returns (clean light, stray light).
+// Clean (as before): pixel -> glass bend -> pinhole floor test -> lens -> paper.
+// 24_0 stray: pixel -> any downward direction -> black housing -> (bounce) -> pinhole -> lens -> paper, plus lens ghosts.
+// Both use one scale: 1 = the light a center pixel gets from paper of brightness 1 through the whole lens opening.
+float2 SensorRay(uint2 pixel, uint2 sub, uint n, uint w, uint h, inout uint rng) {
+    float2 result = float2(0.0f, 0.0f);
+    float3 C = float3(_SensorCenter.x, _LensY, _SensorCenter.z);
+    // 22_0: grid point (sub) inside the pixel, with a small random shift inside its cell
+    float2 pix = (float2(pixel) + (float2(sub) + float2(NextRandom(rng), NextRandom(rng))) / (float)n) / float2(w, h);
+    float3 P = float3(_SensorCenter.x + (pix.x * 2.0f - 1.0f) * _SensorHalfSize.x,
+                      _SensorCenter.y,
+                      _SensorCenter.z + (pix.y * 2.0f - 1.0f) * _SensorHalfSize.y);
+    float3 Pv = P - float3(0.0f, _GlassShift, 0.0f);   // 23_0: the die as seen through the glass
+    float gF0 = (_GlassIndex - 1.0f) / (_GlassIndex + 1.0f);
+    gF0 *= gF0;
+
+    // ------------------------------------------------ clean path ------------------------------------------------
+    float r = _LensRadius * sqrt(NextRandom(rng));
+    float a = 6.2831853f * NextRandom(rng);
+    float3 L = C + float3(r * cos(a), 0.0f, r * sin(a));
+    float weight = 1.0f;
+
+    // 23_0 (stage 6.2): the ray leaves the die inside the glass and bends at the glass bottom (sin air = n sin glass).
+    // Find the bend point G on the glass bottom between P and L (halving the interval), then go on from G.
+    float3 G = P;
+    {
+        float tG = P.y - _GlassBottomY;
+        float hA = _GlassBottomY - L.y;
+        float2 d = L.xz - P.xz;
+        float D = length(d);
+        if (tG > 1e-7f && hA > 1e-7f) {
+            float lo = 0.0f, hi = D;   // horizontal distance covered inside the glass
+            [loop]
+            for (int it = 0; it < 24; it++) {
+                float x = 0.5f * (lo + hi);
+                float sinGlass = x / sqrt(x * x + tG * tG);
+                float y = D - x;
+                float sinAir = y / sqrt(y * y + hA * hA);
+                if (_GlassIndex * sinGlass < sinAir) lo = x; else hi = x;
+            }
+            float xg = 0.5f * (lo + hi);
+            G = float3(P.x, _GlassBottomY, P.z);
+            if (D > 1e-9f) G.xz += d * (xg / D);
+        }
+        // light lost at the glass face (Fresnel, air side angle)
+        float cosA = saturate(-normalize(L - G).y);
+        weight *= 1.0f - (gF0 + (1.0f - gF0) * pow(1.0f - cosA, 5.0f));
+    }
+
+    // 24_0 natural falloff: a slanted ray brings less light (cos^4), 1 on the axis
+    if (_NaturalFalloff > 0.5f) {
+        float3 dv = L - Pv;
+        float c2 = dv.y * dv.y / max(dot(dv, dv), 1e-12f);
+        weight *= c2 * c2;
+    }
+
+    // 19_0 (stage 6.1): the ray from the glass to the lens must pass the pinhole. If the black floor
+    // (top face, underside or the rim of the hole) is hit before the lens center plane, this sample is black.
+    Ray ray;
+    ray.wavelength = 0.0f;
+    ray.origin = G;
+    ray.direction = normalize(L - G);
+    HitRecord fh = NoHit(length(L - G));
+    IntersectHousing(ray, fh, 14);
+    if (!fh.didIntersect) {
+        if (_UseRealLens > 0.5f) {
+            bool ghost;
+            float v = weight * LensToPaper(ray, C, rng, ghost, true);
+            if (ghost) result.y += v; else result.x += v;
+        } else {
+            float3 F = C + (C - Pv) * (_ObjectDist / _SensorImageDist);
+            ray.origin = L;
+            ray.direction = normalize(F - L);
+            HitRecord hit = NoHit(1e20f);
+            IntersectRoughPatch(ray, hit, _PatchCenter, _PatchHalfSize, 9);
+            IntersectHousing(ray, hit, 14);
+            if (hit.didIntersect && hit.materialID == 9) result.x += weight * PaperShadeSpread(hit.position, hit.normal, true, rng);   // 30_0
+        }
+    }
+
+    // ------------------------------------------------ stray path (24_0) ------------------------------------------------
+    // The pixel also looks at the inside of the black housing. Take one random downward direction (air side), find where it
+    // leaves the glass, and follow it to the housing. At each housing point: light arriving there from the paper through the
+    // pinhole and lens (one random lens point) x housing reflectance comes back to the pixel.
+    // 26_0: the haze is smooth, so only grid points on a 4 x 4 spacing trace it (1 of 16), weighted so the average is the same
+    uint strayStep = min(4u, n);
+    bool strayPoint = (sub.x % strayStep) == 0 && (sub.y % strayStep) == 0;
+    float strayWeight = (float)(strayStep * strayStep);
+    if (strayPoint && _StrayThisFrame > 0.5f && _StrayBounces > 0 && _UseRealLens > 0.5f && _HousingReflectance > 0.0f) {   // 25_0: only on stray frames
+        float u1 = NextRandom(rng);
+        float ph = 6.2831853f * NextRandom(rng);
+        float sinA = sqrt(u1);
+        float cosA = sqrt(1.0f - u1);
+        float3 wdir = float3(sinA * cos(ph), -cosA, sinA * sin(ph));
+        float sinG = sinA / _GlassIndex;
+        float tanG = sinG / sqrt(max(1.0f - sinG * sinG, 1e-8f));
+        float3 G2 = float3(P.x, _GlassBottomY, P.z);
+        G2.xz += float2(cos(ph), sin(ph)) * (max(P.y - _GlassBottomY, 0.0f) * tanG);
+        float thr = 1.0f - (gF0 + (1.0f - gF0) * pow(1.0f - cosA, 5.0f));   // through the glass face
+        float hApp = Pv.y - C.y;                                              // lens opening to the die, as the light feels it
+
+        Ray sray;
+        sray.wavelength = 0.0f;
+        sray.origin = G2;
+        sray.direction = wdir;
+        [loop]
+        for (int b = 0; b < 2; b++) {
+            if (b >= _StrayBounces) break;
+            HitRecord hh = NoHit(1e20f);
+            IntersectHousing(sray, hh, 14);
+            if (!hh.didIntersect) break;                         // through the pinhole: that light is the clean path
+            if (hh.position.y < _HousingCenter.y - 1e-6f) break;  // below the floor: behind the lens holder, not reachable
+            float3 W = hh.position;
+            float3 N = hh.normal;
+            thr *= _HousingReflectance;
+
+            // light reaching W from the paper, through one random point of the lens opening
+            float rr = _LensRadius * sqrt(NextRandom(rng));
+            float aa = 6.2831853f * NextRandom(rng);
+            float3 Lp = C + float3(rr * cos(aa), 0.0f, rr * sin(aa));
+            float3 dl = Lp - W;
+            float d2 = max(dot(dl, dl), 1e-12f);
+            float3 dn = dl / sqrt(d2);
+            float cosW = dot(N, dn);
+            float cosL = -dn.y;
+            if (cosW > 0.0f && cosL > 0.0f) {
+                Ray nr;
+                nr.wavelength = 0.0f;
+                nr.origin = W + N * T_EPS;
+                nr.direction = dn;
+                HitRecord nh = NoHit(sqrt(d2));
+                IntersectHousing(nr, nh, 14);
+                if (!nh.didIntersect) {
+                    bool gh;
+                    result.y += thr * LensToPaper(nr, C, rng, gh, false) * cosW * cosL * hApp * hApp / d2 * strayWeight;   // 26_0
+                }
+            }
+
+            // next bounce: a matte random direction off the housing
+            sray.origin = W + N * T_EPS;
+            sray.direction = CosineDir(N, rng);
+        }
+    }
+    return result;
+}
+
+groupshared float gsSensorSum[256];     // 22_0: clean light, one value per thread of the group (max 16 x 16)
+groupshared float gsSensorStray[256];   // 24_0: stray light
+
+// 22_0: thread group = one pixel, thread = one grid point. N x N must be a power of two (16, 64, 256).
+void SensorGroup(uint2 pixel, uint2 sub, uint gi, uint n) {
+    uint w, h;
+    SensorImage.GetDimensions(w, h);
+    float2 v = float2(0.0f, 0.0f);
+    if (pixel.x < w && pixel.y < h) {
+        uint rng = GenerateSeed(pixel * n + sub, w * n, _Time);
+        v = SensorRay(pixel, sub, n, w, h, rng);
+    }
+    gsSensorSum[gi] = v.x;
+    gsSensorStray[gi] = v.y;
+    GroupMemoryBarrierWithGroupSync();
+    [unroll]
+    for (uint s = (n * n) >> 1; s > 0; s >>= 1) {
+        if (gi < s) { gsSensorSum[gi] += gsSensorSum[gi + s]; gsSensorStray[gi] += gsSensorStray[gi + s]; }
+        GroupMemoryBarrierWithGroupSync();
+    }
+    if (gi == 0 && pixel.x < w && pixel.y < h) {
+        float3 prev = SensorImage[pixel].rgb;   // r = shown, g = clean, b = stray
+        float blend = saturate(_SensorBlend);
+        float clean = lerp(prev.g, gsSensorSum[0] / (float)(n * n), blend);
+        float stray = _StrayThisFrame > 0.5f ? lerp(prev.b, gsSensorStray[0] / (float)(n * n), blend) : prev.b;   // 25_0: keep the last stray value
+        float shown = _SensorView == 1 ? clean : (_SensorView == 2 ? stray : clean + stray);
+        SensorImage[pixel] = float4(shown, clean, stray, 1.0f);
+    }
+}
+
+[numthreads(4, 4, 1)]
+void CSSensor4(uint3 g : SV_GroupID, uint3 t : SV_GroupThreadID, uint gi : SV_GroupIndex) { SensorGroup(g.xy, t.xy, gi, 4); }
+[numthreads(8, 8, 1)]
+void CSSensor8(uint3 g : SV_GroupID, uint3 t : SV_GroupThreadID, uint gi : SV_GroupIndex) { SensorGroup(g.xy, t.xy, gi, 8); }
+[numthreads(16, 16, 1)]
+void CSSensor16(uint3 g : SV_GroupID, uint3 t : SV_GroupThreadID, uint gi : SV_GroupIndex) { SensorGroup(g.xy, t.xy, gi, 16); }

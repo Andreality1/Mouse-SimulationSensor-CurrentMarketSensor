@@ -1,0 +1,1782 @@
+// Compu_SimulationSensor_44_0_Trace.compute
+// 41_0: path tracer (CSMain) and the environment table (CSEnvBake). Shared code: Compu_SimulationSensor_44_0_Common.hlsl
+// 41_0 (main view only; the sensor kernels are unchanged): measured reflectance spectra for the paper, the ink and the
+//   case compound; the camera's own spectral sensitivities (raw RGB, turned into sRGB in the Post file); thin passivation
+//   films on the silicon die (Airy summation); single-return rewrites that remove the "potentially uninitialized" warnings.
+// 40_0 (roadmap steps 6-10, main view only; the sensor kernels are unchanged):
+//   step 6  - the environment is a light: directions drawn in proportion to its brightness (table from CSEnvBake),
+//             weighted against bounce rays (multiple importance sampling); studio lights picked by power; the LED light
+//             leaves from its round window; all shadow rays share one test; brightener light keeps its full share.
+//   step 7  - ray cones: each path carries its pixel footprint through reflections, for texture filtering.
+//   step 9  - denoiser guides from the first rough surface (through glass, epoxy, polished metal), per-pixel noise.
+//   step 10 - white furnace test.
+// Optimizer switch: remove the // in front of the next line while editing CSMain. Unity then compiles this file in about
+// a minute instead of about 8-10, and the picture renders slower. Put the // back for final renders. (Unity documents
+// this pragma for shaders; whether it applies to compute files shows on the next import.)
+// 44_0: ON - the optimizer is off for this file, so Unity compiles CSMain in about a minute (optimized it took
+// 8-11 minutes and hit Unity's compile timeout). The picture renders slower. For final renders, comment it out.
+//#pragma enable_d3d11_debug_symbols
+
+#pragma kernel CSMain
+#pragma kernel CSEnvBake
+
+#include "Compu_SimulationSensor_44_0_Common.hlsl"
+
+float2 _SensorGridCells;
+float2 _SensorGridCells2;
+float  _SensorLineWidth;
+float  _SensorBorderWidth;
+float4 _SensorColor;
+float4 _SensorGridColor;
+float4 _SensorBorderColor;
+
+// Chief-ray vectors (one per sensor pixel)
+float3 _RayApexTop;          // lens point on the sensor side (rear principal point)
+float3 _RayApexBottom;       // lens point on the surface side (front principal point)
+float  _FocusPlaneY;         // height of the surface the vectors end on
+float  _SurfaceRatio;        // object distance / image distance (surface offset per sensor offset)
+float  _VectorRadius;        // base thickness of the drawn vectors
+float  _SensorExposure;
+float  _SensorOpacity;
+float  _EnableLensVisuals;   // 1 = full optical lens refraction, 0 = simple 3D shaded surface
+RWTexture2D<float4> AccumulationBuffer;
+int _SampleIndex;
+
+// --- Chief-ray vectors ---
+// Cone with its tip at V. axisA is the unit axis from the tip to the base. The base is a closed disc.
+void IntersectArrowHead(Ray ray, inout HitRecord bestHit, float3 V, float3 axisA, float len, float baseR, int matID) {
+    // Solved around the point of the ray nearest the tip: keeps float precision at this small size.
+    float tMid = dot(V - ray.origin, ray.direction);
+    float3 co = ray.origin + tMid * ray.direction - V;
+    float da = dot(ray.direction, axisA);
+    float ca = dot(co, axisA);
+    float k = baseR / len;
+    float cos2 = 1.0f / (1.0f + k * k);
+
+    float best = 1e20f;
+    float3 bestN = float3(0.0f, 0.0f, 0.0f);
+
+    // Side of the cone
+    float qa = da * da - cos2;
+    float qb = 2.0f * da * ca;
+    float qc = ca * ca - dot(co, co) * cos2;
+    float disc = qb * qb - 4.0f * qa * qc;
+    if (abs(qa) > 1e-9f && disc >= 0.0f) {
+        float sq = sqrt(disc);
+        [unroll]
+        for (int j = 0; j < 2; j++) {
+            float s = (-qb + ((j == 0) ? -sq : sq)) / (2.0f * qa);
+            float hgt = ca + s * da;                     // distance from the tip along the axis
+            if (hgt >= 0.0f && hgt <= len && s < best && tMid + s > T_EPS) {
+                float3 radial = co + s * ray.direction - axisA * hgt;
+                best = s;
+                bestN = normalize(normalize(radial) - axisA * k);
+            }
+        }
+    }
+
+    // Base disc
+    if (abs(da) > 1e-6f) {
+        float s = (len - ca) / da;
+        float3 rel = co + s * ray.direction - axisA * len;
+        if (dot(rel, rel) <= baseR * baseR && s < best && tMid + s > T_EPS) {
+            best = s;
+            bestN = axisA;
+        }
+    }
+
+    float t = tMid + best;
+    if (best < 1e19f && t < bestHit.t) {
+        bestHit.didIntersect = true;
+        bestHit.t = t;
+        bestHit.position = ray.origin + t * ray.direction;
+        bestHit.normal = bestN;
+        bestHit.materialID = matID;
+    }
+}
+
+// One arrow from A to Q: a thin line from A, then a cone whose tip is exactly at Q.
+// The line is drawn by closest approach between the camera ray and the segment.
+void TestVectorSegment(Ray ray, inout HitRecord bestHit, float3 A, float3 Q, float headMaxR, int matID) {
+    float3 full = Q - A;
+    float fullLen = length(full);
+    if (fullLen < 1e-6f) return;
+    float3 dirAQ = full / fullLen;
+
+    // Same growth with distance as the line, so the head stays visible with it.
+    float tTip = max(dot(Q - ray.origin, ray.direction), 0.0f);
+    float headR = min((_VectorRadius + tTip * 0.0006f) * ARROW_HEAD_RADIUS, headMaxR);
+    float headL = min(headR * ARROW_HEAD_LENGTH, 0.5f * fullLen);
+    IntersectArrowHead(ray, bestHit, Q, -dirAQ, headL, headR, matID);
+
+    float3 u = full - dirAQ * headL;                // the line stops at the base of the cone
+    float3 w0 = ray.origin - A;
+    float b = dot(ray.direction, u);
+    float c2 = dot(u, u);
+    float d = dot(ray.direction, w0);
+    float e = dot(u, w0);
+    float den = c2 - b * b;
+    if (den < 1e-12f) return;
+    float s = saturate((e - b * d) / den);
+    float t = s * b - d;
+    if (t <= T_EPS || t >= bestHit.t) return;
+    float3 diff = (ray.origin + t * ray.direction) - (A + s * u);
+    float r = _VectorRadius + t * 0.0006f;          // keeps the lines visible at any distance
+    if (dot(diff, diff) > r * r) return;
+    bestHit.didIntersect = true;
+    bestHit.t = t;
+    bestHit.position = ray.origin + t * ray.direction;
+    bestHit.normal = -ray.direction;
+    bestHit.materialID = matID;
+}
+
+// Lattice node (i,j) = (qStart.x + i*qStep.x, yPlane, qStart.y + j*qStep.y).
+// Only the nodes next to the plane that holds both the apex and the camera ray can be hit,
+// so each row (or column) tests two nodes instead of all of them.
+void IntersectVectorFan(Ray ray, inout HitRecord bestHit, float3 A, float yPlane, float2 qStart, float2 qStep, int nx, int nz, int matID) {
+    float3 m = cross(ray.origin - A, ray.direction);
+    if (dot(m, m) < 1e-14f) return;
+    float c = m.y * (yPlane - A.y);
+    float headMaxR = ARROW_HEAD_MAX * min(abs(qStep.x), abs(qStep.y));
+
+    if (abs(m.x * qStep.x) >= abs(m.z * qStep.y)) {
+        if (abs(m.x) < 1e-9f) return;
+        [loop]
+        for (int j = 0; j < nz; j++) {
+            float qz = qStart.y + j * qStep.y;
+            float qx = (-c - m.z * (qz - A.z)) / m.x + A.x;
+            int i0 = (int)floor((qx - qStart.x) / qStep.x);
+            [unroll]
+            for (int k = 0; k < 2; k++) {
+                int i = i0 + k;
+                if (i < 0 || i >= nx) continue;
+                TestVectorSegment(ray, bestHit, A, float3(qStart.x + i * qStep.x, yPlane, qz), headMaxR, matID);
+            }
+        }
+    } else {
+        if (abs(m.z) < 1e-9f) return;
+        [loop]
+        for (int i = 0; i < nx; i++) {
+            float qx = qStart.x + i * qStep.x;
+            float qz = (-c - m.x * (qx - A.x)) / m.z + A.z;
+            int j0 = (int)floor((qz - qStart.y) / qStep.y);
+            [unroll]
+            for (int k = 0; k < 2; k++) {
+                int j = j0 + k;
+                if (j < 0 || j >= nz) continue;
+                TestVectorSegment(ray, bestHit, A, float3(qx, yPlane, qStart.y + j * qStep.y), headMaxR, matID);
+            }
+        }
+    }
+}
+
+// Set 1 (ID 15): lens -> each sensor pixel.  Set 2 (ID 16): lens -> the surface point each pixel sees.
+void IntersectChiefVectors(Ray ray, inout HitRecord bestHit) {
+    int nx = (int)max(_SensorGridCells.x, 1.0f);
+    int nz = (int)max(_SensorGridCells.y, 1.0f);
+    float2 halfSz = _SensorHalfSize;
+    float2 pixStep = float2(2.0f * halfSz.x / nx, 2.0f * halfSz.y / nz);
+    float2 offset0 = float2(-halfSz.x + 0.5f * pixStep.x, -halfSz.y + 0.5f * pixStep.y);   // first pixel centre, relative to the sensor centre
+
+    // sensor side
+    float2 sensorStart = _SensorCenter.xz + offset0;
+    if (ShowObj(14)) IntersectVectorFan(ray, bestHit, _RayApexTop, _SensorCenter.y, sensorStart, pixStep, nx, nz, 15);   // 27_0: arrows up
+
+    // surface side: the lens inverts the image, so offsets are mirrored and scaled by object / image distance
+    float2 surfStart = _SensorCenter.xz - offset0 * _SurfaceRatio;
+    float2 surfStep  = -pixStep * _SurfaceRatio;
+    if (ShowObj(15)) IntersectVectorFan(ray, bestHit, _RayApexBottom, _FocusPlaneY, surfStart, surfStep, nx, nz, 16);   // 27_0: arrows down
+}
+
+void IntersectBillboardAxis(Ray ray, inout HitRecord bestHit, float3 axisDir, float width, int matID) {
+    float3 camForward = _CameraToWorld._m02_m12_m22;
+    float3 s = cross(axisDir, camForward);
+    if (dot(s, s) < 1e-4f) {
+        s = cross(axisDir, _CameraToWorld._m01_m11_m21);
+    }
+    s = normalize(s);
+    float3 n = normalize(cross(axisDir, s));
+
+    float denom = dot(n, ray.direction);
+    if (abs(denom) > 1e-6f) {
+        float t = -dot(n, ray.origin) / denom;
+        if (t > T_EPS && t < bestHit.t) {
+            float3 hitPos = ray.origin + t * ray.direction;
+            float sideCoord = dot(hitPos, s);
+            if (abs(sideCoord) <= width * 0.5f) {
+                bestHit.didIntersect = true;
+                bestHit.t = t;
+                bestHit.position = hitPos;
+                bestHit.normal = (denom < 0.0f) ? n : -n;
+                bestHit.materialID = matID;
+            }
+        }
+    }
+}
+
+int    _SamplesPerFrame;             // camera rays per pixel in one frame
+int    _PathBounces;                 // most surface bounces of one path
+float  _PaperShadows;                // 1 = paper fibers cast LED shadows in the main view (slow)
+float  _FireflyClamp;                // brightest value one bounced contribution may add
+float  _UseEnvMap;                   // 1 = _EnvMap, 0 = built-in studio
+float  _EnvIntensity;
+float  _EnvRotation;                 // radians, around Y
+Texture2D<float4> _EnvMap;           // equirectangular HDRI
+SamplerState sampler_EnvMap;
+Texture2D<float> _CaseMarkTex;       // marking text (made in C#), 1 = ink
+SamplerState sampler_CaseMarkTex;
+float  _MarkTexOn;                   // 1 = real text, 0 = dot pattern as in 31_0
+float  _MarkAspect;                  // text picture height / width
+// 34_0 phase 6: camera
+float  _ApertureRadius;              // camera lens radius (units). 0 = pinhole, everything sharp
+float  _AutoFocus;                   // 1 = focus on whatever is at the screen center
+// 35_0 phase 7
+RWTexture2D<float4> GuideN;          // first hit: normal toward the camera (xyz), distance (w)
+RWTexture2D<float4> GuideA;          // first hit: base color (rgb)
+int    _PreviewStep;                 // 1 = every pixel; 2 or 4 = one path per 2 x 2 / 4 x 4 block (fast preview)
+float4 _MoveLightColor;              // emitted radiance of the ball surface (rgb)
+float4 _SpotParams;                  // 37_0: x = cos(inner half angle), y = cos(half the directional light size)
+float4 _BackdropColor;               // what the camera sees where it hits nothing (solid mode)
+float4 _FloorColor;                  // ground plane base color
+float  _BackgroundMode;              // 0 = solid backdrop color, 1 = environment
+float4 _StudioColor[3];              // emitted radiance (rgb)
+float  _LedViewStrength;             // LED light in the main view (1 = same paper brightness as 32_0)
+float4 _Rough;                       // roughness: x = molded case, y = gold, z = die, w = LED epoxy
+// 38_0 (physical light, steps 1 + 2, main view only)
+float  _EnergyComp;                  // 1 = energy-correct reflection (G2, F90, multiple scattering, coupled diffuse)
+StructuredBuffer<float4> _GgxLut;    // [mu + 32 x roughness] = (A, B) single-scatter albedo split for Fresnel; [1024 + roughness] = averages
+float  _Spectral;                    // 1 = spectral light transport (3 wavelengths per path, hero wavelength)
+float4x4 _RgbToCoef;                 // linear sRGB -> weights of the 3 basis spectra (exact round trip under the white light)
+float4 _WhiteShape;                  // xyz = basis weights that shape the blackbody into exact sRGB white, w = blackbody K
+float  _DispersionB;                 // Cauchy B (um^2) of the clear parts; 0 = no dispersion
+static float3 gLam = float3(450.0f, 550.0f, 650.0f);   // the 3 wavelengths (nm) of the current path
+static float3 gB0 = float3(0.0f, 0.0f, 1.0f);          // basis spectra (r, g, b weights) at each of the 3 wavelengths
+static float3 gB1 = float3(0.0f, 1.0f, 0.0f);
+static float3 gB2 = float3(1.0f, 0.0f, 0.0f);
+static float3 gWhite = float3(1.0f, 1.0f, 1.0f);       // white light at the 3 wavelengths
+
+// ---------- 38_0 step 2: spectral helpers ----------
+// Three smooth basis spectra that add up to 1 at every wavelength (blue < 490 nm < green < 590 nm < red), so a
+// reflectance with weights in 0..1 stays in 0..1. Same functions in Main_SimulationSensor_38_0.cs (BuildSpectral38).
+float3 Basis38(float lam) {
+    float sB = 1.0f / (1.0f + exp(-(lam - 490.0f) / 12.0f));
+    float sR = 1.0f / (1.0f + exp(-(lam - 590.0f) / 12.0f));
+    return float3(sR, sB - sR, 1.0f - sB);
+}
+
+// Blackbody, 1 at 560 nm
+float Planck38(float lam, float T) {
+    const float c2 = 1.438777e-2f;
+    return pow(560.0f / lam, 5.0f) * (exp(c2 / (560e-9f * T)) - 1.0f) / max(exp(c2 / (lam * 1e-9f * T)) - 1.0f, 1e-20f);
+}
+
+// CIE 1931 2-degree color matching functions, multi-lobe fit (Wyman, Sloan, Shirley 2013)
+float Lobe38(float l, float mu, float s1, float s2) { float t = (l - mu) / (l < mu ? s1 : s2); return exp(-0.5f * t * t); }
+float3 Cmf38(float l) {
+    return float3(1.056f * Lobe38(l, 599.8f, 37.9f, 31.0f) + 0.362f * Lobe38(l, 442.0f, 16.0f, 26.7f) - 0.065f * Lobe38(l, 501.1f, 20.4f, 26.2f),
+                  0.821f * Lobe38(l, 568.8f, 46.9f, 40.5f) + 0.286f * Lobe38(l, 530.9f, 16.3f, 31.1f),
+                  1.217f * Lobe38(l, 437.0f, 11.8f, 36.0f) + 0.681f * Lobe38(l, 459.0f, 26.0f, 13.8f));
+}
+float3 XyzToSrgb38(float3 c) {
+    return float3( 3.2404542f * c.x - 1.5371385f * c.y - 0.4985314f * c.z,
+                  -0.9692660f * c.x + 1.8760108f * c.y + 0.0415560f * c.z,
+                   0.0556434f * c.x - 0.2040259f * c.y + 1.0572252f * c.z);
+}
+
+// Picks the 3 wavelengths of a path: one random hero, two more 1/3 of the range away (380-780 nm)
+void SetWavelengths38(float u) {
+    gLam = 380.0f + 400.0f * frac(u + float3(0.0f, 1.0f / 3.0f, 2.0f / 3.0f));
+    gB0 = Basis38(gLam.x); gB1 = Basis38(gLam.y); gB2 = Basis38(gLam.z);
+    float T = _WhiteShape.w;
+    gWhite = float3(Planck38(gLam.x, T) * dot(_WhiteShape.xyz, gB0),
+                    Planck38(gLam.y, T) * dot(_WhiteShape.xyz, gB1),
+                    Planck38(gLam.z, T) * dot(_WhiteShape.xyz, gB2));
+}
+
+float3 SpecOf38(float3 rgb) {
+    float3 c = mul((float3x3)_RgbToCoef, rgb);
+    return float3(dot(c, gB0), dot(c, gB1), dot(c, gB2));
+}
+// RGB reflectance -> reflectance at the 3 wavelengths (0..1). RGB mode: unchanged.
+float3 Refl38(float3 rgb) { return _Spectral > 0.5f ? saturate(SpecOf38(rgb)) : rgb; }
+// RGB light color -> radiance at the 3 wavelengths (white = the white light). RGB mode: unchanged.
+float3 Emit33(float3 rgb) { return _Spectral > 0.5f ? max(SpecOf38(rgb), 0.0f) * gWhite : rgb; }
+// One number for "how strong" (sampling choices): luminance in RGB, plain average over the 3 wavelengths in spectral mode
+float Weight38(float3 c) { return _Spectral > 0.5f ? (c.x + c.y + c.z) * (1.0f / 3.0f) : dot(c, float3(0.2126f, 0.7152f, 0.0722f)); }
+// Radiance at the 3 wavelengths -> linear sRGB. Uniform wavelengths: integral = 400 nm x average.
+float3 SpecToRgb38(float3 v) {
+    float3 xyz = (v.x * Cmf38(gLam.x) + v.y * Cmf38(gLam.y) + v.z * Cmf38(gLam.z)) * (400.0f / 3.0f);
+    return XyzToSrgb38(xyz);
+}
+// Clear parts: index at the hero wavelength (Cauchy), equal to _LensIndex at 589.3 nm
+float GlassIndex38() {
+    float lu = gLam.x * 1e-3f;
+    return _LensIndex + _DispersionB * (1.0f / (lu * lu) - 1.0f / (0.5893f * 0.5893f));
+}
+
+// ---------- 38_0 steps 3-5 (chip housing, LED, paper): main view only ----------
+float  _PixelAngle;                  // angle one screen pixel covers (radians): the pixel footprint for texture filtering
+float  _CasePhys;                    // step 3: 1 = mold texture, filler grains, engraved marking, gold and silicon optics
+float4 _MoldTex;                     // x = slope rms per axis, y = grain (correlation) length (mm), z = skin alpha, w = F0 scale of the compound
+float4 _Filler;                      // x = grain spacing (mm), y = share of cells with an exposed grain, z = mean grain radius (mm), w = brightness lift
+float  _MarkDepth;                   // depth of the laser marking (units)
+float  _LedVolume;                   // step 4: 1 = the LED epoxy is a real clear volume, the LED light has its spectrum
+float4 _LedEpoxy;                    // x = epoxy index, y = absorption at 450 nm (1/mm), z = half size of the die (units), w = 1 = physical die brightness
+float4 _LedSpec;                     // x = peak (nm), y = sigma (nm), z = spectral radiance at the peak per unit LED strength
+float4 _LedRgb;                      // the LED spectrum as linear sRGB (RGB mode)
+float  _PaperPhys;                   // step 5: 1 = gloss layer, filtered fiber slopes, light spread and brighteners in the main view
+float4 _PaperGloss;                  // x = fiber alpha, y = F0 scale of cellulose, z = ink alpha, w = F0 scale of the ink film
+float4 _Oba;                         // x = brightener strength (absorbed share x quantum yield), y = absorption peak (nm), z = sigma (nm), w = 1 = on
+Texture2D<float4> _PaperSlope;       // paper fiber slopes (dh/dx, dh/dz, (dh/dx)^2, (dh/dz)^2), averaged in the mips (LEAN mapping)
+SamplerState sampler_PaperSlope;     // trilinear + repeat, from the texture settings
+static float gFootprint = 1e3f;      // size of one pixel at the current hit (units); large = all fine detail averaged
+
+// ---------- 40_0 roadmap steps 6-10 (main view only) ----------
+StructuredBuffer<float> _EnvMarg;    // step 6: H + 1 values, cumulative share of the table rows (0 .. 1)
+StructuredBuffer<float> _EnvCond;    // step 6: H x (W + 1) values, cumulative share inside each row (0 .. 1)
+StructuredBuffer<float> _EnvPdf;     // step 6: W x H values, density over the (u, v) square (1 = uniform)
+float4 _EnvTable;                    // step 6: x = W, y = H, z = 1 = the table is ready (environment sampling on)
+float4 _StudioPick[3];               // step 6: x = chance of picking studio light i (by power), y = cumulative chance
+float  _LedDisk;                     // step 6: 1 = the LED light leaves from its whole round window, 0 = from its center
+float  _RayCones;                    // step 7: 1 = the pixel footprint follows a ray cone through reflections
+RWTexture2D<float4> GuideM;          // step 9: mean luminance of the samples (x) and of its square (y)
+float  _GuideThrough;                // step 9: 1 = guides from the first rough surface
+float  _Furnace;                     // step 10: 1 = white furnace test
+RWTexture2D<float> _EnvBakeDst;      // step 6: CSEnvBake output, brightness x sin(theta) per table cell
+float  _EnvBakeLod;                  // step 6: mip of _EnvMap for one bake point
+
+// ---------- 41_0: measured spectra, camera response, die films (main view only) ----------
+StructuredBuffer<float> _SpecTables; // 6 curves x 81 values (380-780 nm, 5 nm): 0 paper, 1 ink, 2 case compound, 3-5 camera R, G, B
+float4 _SpecUse;                     // x = paper curve, y = ink curve, z = case curve (1 = use), w = 1 = camera response
+float4 _DieFilm;                     // x = silicon dioxide (nm), y = silicon nitride on top (nm), z = thickness variation, w = 1 = on
+static float gFilmScale = 1.0f;      // thickness factor of the die films at the current hit
+static float gPaperCov = 0.0f;       // ink coverage at the current paper hit (PaperMaterial38)
+static float gPaperEtA = 0.0f;       // light the paper's gloss layer returns, averaged over directions (PaperMaterial38)
+Texture3D<float> _FilmLut;           // die film reflectance by angle cosine (64), wavelength (201: 380-780 nm, 2 nm) and thickness factor (24)
+SamplerState sampler_FilmLut;        // linear + clamp, from the texture settings
+
+// A measured curve at one wavelength (linear between its 5 nm points)
+float SpecTab41(int t, float lam) {
+    float f = clamp((lam - 380.0f) / 5.0f, 0.0f, 80.0f);
+    int i = min((int)f, 79);
+    return lerp(_SpecTables[t * 81 + i], _SpecTables[t * 81 + i + 1], f - (float)i);
+}
+float3 SpecTab3_41(int t) { return float3(SpecTab41(t, gLam.x), SpecTab41(t, gLam.y), SpecTab41(t, gLam.z)); }
+// Radiance at the 3 wavelengths -> the camera's raw RGB through its own color filters (same scale as SpecToRgb38)
+float3 SpecToCam41(float3 v) {
+    return (v.x * float3(SpecTab41(3, gLam.x), SpecTab41(4, gLam.x), SpecTab41(5, gLam.x))
+          + v.y * float3(SpecTab41(3, gLam.y), SpecTab41(4, gLam.y), SpecTab41(5, gLam.y))
+          + v.z * float3(SpecTab41(3, gLam.z), SpecTab41(4, gLam.z), SpecTab41(5, gLam.z))) * (400.0f / 3.0f);
+}
+
+// Optical constants n + ik, 380-780 nm in 20 nm steps.
+// Gold: Johnson & Christy, Phys. Rev. B 6, 4370 (1972), resampled.
+static const float kAuN[21] = { 1.462f, 1.468f, 1.456f, 1.417f, 1.349f, 1.216f, 0.972f, 0.636f, 0.489f, 0.382f, 0.299f,
+                                0.249f, 0.205f, 0.172f, 0.140f, 0.135f, 0.131f, 0.133f, 0.137f, 0.141f, 0.147f };
+static const float kAuK[21] = { 1.929f, 1.953f, 1.954f, 1.932f, 1.885f, 1.843f, 1.873f, 2.072f, 2.339f, 2.594f, 2.838f,
+                                3.074f, 3.304f, 3.503f, 3.702f, 3.882f, 4.063f, 4.235f, 4.406f, 4.575f, 4.741f };
+// Crystalline silicon: Green, Sol. Energy Mater. Sol. Cells 92 (2008) / Aspnes & Studna (1983), approximate.
+static const float kSiN[21] = { 5.900f, 5.570f, 5.214f, 4.858f, 4.604f, 4.452f, 4.300f, 4.212f, 4.124f, 4.054f, 4.002f,
+                                3.950f, 3.910f, 3.870f, 3.836f, 3.808f, 3.780f, 3.760f, 3.740f, 3.720f, 3.700f };
+static const float kSiK[21] = { 0.7500f, 0.3870f, 0.2830f, 0.1790f, 0.1156f, 0.0928f, 0.0700f, 0.0580f, 0.0460f, 0.0370f, 0.0310f,
+                                0.0250f, 0.0214f, 0.0178f, 0.0150f, 0.0130f, 0.0110f, 0.0098f, 0.0086f, 0.0076f, 0.0068f };
+
+// n, k at a wavelength. which: 1 = gold, 2 = silicon
+float2 NkAt38(float which, float lam) {
+    float f = clamp((lam - 380.0f) / 20.0f, 0.0f, 20.0f);
+    int i = min((int)f, 19);
+    float t = f - (float)i;
+    float2 nk = float2(lerp(kSiN[i], kSiN[i + 1], t), lerp(kSiK[i], kSiK[i + 1], t));   // 41_0: one return
+    if (which < 1.5f) nk = float2(lerp(kAuN[i], kAuN[i + 1], t), lerp(kAuK[i], kAuK[i + 1], t));
+    return nk;
+}
+
+// Fresnel reflectance of a metal or semiconductor, complex index n + ik (relative to the medium), unpolarized (PBRT)
+float FresnelConductor38(float c, float n, float k) {
+    c = saturate(c);
+    float c2 = c * c, s2 = 1.0f - c2;
+    float n2 = n * n, k2 = k * k;
+    float t0 = n2 - k2 - s2;
+    float a2b2 = sqrt(t0 * t0 + 4.0f * n2 * k2);
+    float t1 = a2b2 + c2;
+    float a = sqrt(max(0.5f * (a2b2 + t0), 0.0f));
+    float t2 = 2.0f * a * c;
+    float Rs = (t1 - t2) / max(t1 + t2, 1e-9f);
+    float t3 = c2 * a2b2 + s2 * s2;
+    float t4 = t2 * s2;
+    float Rp = Rs * (t3 - t4) / max(t3 + t4, 1e-9f);
+    return saturate(0.5f * (Rp + Rs));
+}
+
+// Fresnel reflectance of a clear interface, unpolarized. eta = index on the far side / index on this side.
+// Returns 1 beyond the critical angle (total internal reflection).
+float FresnelDielectric38(float cosI, float eta) {
+    float c = saturate(cosI);
+    float s2t = (1.0f - c * c) / (eta * eta);
+    if (s2t >= 1.0f) return 1.0f;
+    float ct = sqrt(1.0f - s2t);
+    float rs = (c - eta * ct) / (c + eta * ct);
+    float rp = (eta * c - ct) / (eta * c + ct);
+    return 0.5f * (rs * rs + rp * rp);
+}
+
+// spec value (F0 / 0.04) of a clear material of index n in a medium of index nMed
+float SpecForIor38(float n, float nMed) { float r = (n - nMed) / (n + nMed); return r * r / 0.04f; }
+
+// Gradient noise with its slope: x = value, yz = d/dx, d/dy (quintic fade, Perlin-style, after I. Quilez)
+float2 Grad38(float2 cell) { float a = 6.2831853f * Hash21(cell); return float2(cos(a), sin(a)); }
+float3 NoiseD38(float2 p) {
+    float2 i = floor(p);
+    float2 f = p - i;
+    float2 u = f * f * f * (f * (f * 6.0f - 15.0f) + 10.0f);
+    float2 du = 30.0f * f * f * (f * (f - 2.0f) + 1.0f);
+    float2 ga = Grad38(i), gb = Grad38(i + float2(1.0f, 0.0f)), gc = Grad38(i + float2(0.0f, 1.0f)), gd = Grad38(i + float2(1.0f, 1.0f));
+    float va = dot(ga, f), vb = dot(gb, f - float2(1.0f, 0.0f)), vc = dot(gc, f - float2(0.0f, 1.0f)), vd = dot(gd, f - float2(1.0f, 1.0f));
+    float v = va + u.x * (vb - va) + u.y * (vc - va) + u.x * u.y * (va - vb - vc + vd);
+    float2 d = ga + u.x * (gb - ga) + u.y * (gc - ga) + u.x * u.y * (ga - gb - gc + gd) + du * (u.yx * (va - vb - vc + vd) + float2(vb, vc) - va);
+    return float3(v, d);
+}
+
+// The white light, and an RGB light color, at one wavelength (brighteners are lit at their own UV-violet wavelength)
+float WhiteAt38(float lam) { return Planck38(lam, _WhiteShape.w) * dot(_WhiteShape.xyz, Basis38(lam)); }
+float EmitAt38(float3 rgb, float lam) { return max(dot(mul((float3x3)_RgbToCoef, rgb), Basis38(lam)), 0.0f) * WhiteAt38(lam); }
+// LED light (step 4): a Gaussian spectrum. The steps 1-2 look (LED_DISPLAY_COLOR) when the LED physics is off.
+float LedSpecAt38(float lam) {
+    float t = (lam - _LedSpec.x) / max(_LedSpec.y, 0.1f);
+    float s = _LedSpec.z * exp(-0.5f * t * t);            // 41_0: one return
+    if (_LedVolume < 0.5f) s = EmitAt38(LED_DISPLAY_COLOR, lam);
+    return s;
+}
+float3 LedLight38() {
+    if (_LedVolume < 0.5f) return Emit33(LED_DISPLAY_COLOR);
+    return _Spectral > 0.5f ? float3(LedSpecAt38(gLam.x), LedSpecAt38(gLam.y), LedSpecAt38(gLam.z)) : _LedRgb.rgb;
+}
+// Absorption of the clear LED epoxy (1/mm) at the 3 wavelengths: strongest in the blue (slight yellowing)
+float3 EpoxyAbs38() {
+    float3 lam = _Spectral > 0.5f ? gLam : float3(650.0f, 550.0f, 450.0f);
+    return _Furnace > 0.5f ? float3(0.0f, 0.0f, 0.0f) : _LedEpoxy.y * exp(-(lam - 450.0f) / 45.0f);   // 40_0: none in the furnace test
+}
+// Optical brighteners (step 5): absorption band (1 at the peak) and emission (normalized to 1 over all wavelengths)
+float ObaAbs38(float lam) { float t = (lam - _Oba.y) / _Oba.z; return exp(-0.5f * t * t); }
+float ObaEmit38(float lam) { return Lobe38(lam, 437.0f, 18.0f, 30.0f) / (2.5066283f * 24.0f); }
+// Brightener light per unit excitation, at the 3 camera wavelengths, for an excitation wavelength drawn from the
+// absorption band: strength x (lamX / lamEm, photon energy) x emission x band area
+float3 ObaK38(float lamX) {
+    float k = _Oba.x * 2.5066283f * _Oba.z * lamX;
+    return k * float3(ObaEmit38(gLam.x) / gLam.x, ObaEmit38(gLam.y) / gLam.y, ObaEmit38(gLam.z) / gLam.z);
+}
+
+// ---------- materials ----------
+// Sensor case (materials 19 and 14 on the housing): same zones as 31_0, now as a physical material.
+// 38_0 step 3 (_CasePhys = 1): the molded epoxy compound from its physics. The mold surface is spark-eroded (EDM, finish
+// given as a VDI 3400 grade): its slopes are drawn as normals where they are larger than the pixel and become GGX
+// roughness where they are smaller (slope variance -> alpha), so the case has the right gloss at every distance.
+// Exposed silica filler grains, the laser marking engraved (stroke walls, rougher surface), the gold ring as real gold
+// (measured complex index) and the reflection of the compound from its refractive index.
+void CaseMaterial(float3 pos, float3 n, bool hull, inout Mat33 m) {
+    float3 c = _HousingCenter;
+    float hw = _HousingSize.x, hd = _HousingSize.z;
+    float y0 = c.y, y1 = _PinPlace.z;
+    float yFloorTop = y0 + _HousingFloor;
+    float yw = min(_HousingWallBottom, y0);
+    float3 rel = pos - c;
+    float eps = 3.0f * T_EPS;
+    bool outerX = abs(rel.x) >= hw - eps;
+    bool outerZ = abs(rel.z) >= hd - eps;
+    bool topFace = n.y > 0.5f && pos.y >= y1 - eps;
+    bool floorUnder = n.y < -0.5f && abs(pos.y - y0) < eps && !outerX && !outerZ;
+    bool outerSide = (abs(n.x) > 0.5f && outerX) || (abs(n.z) > 0.5f && outerZ);
+    if (hull) {   // 34_0: a point on the real rounded outer shell: sorted by its true normal
+        topFace = n.y > 0.7f;
+        floorUnder = false;
+        outerSide = !topFace && n.y > -0.7f;
+    }
+
+    if ((outerSide || topFace) && _CaseBevel > 0.0f && !hull) {   // rounded edges: tilt the normal near the outer edges
+        float3 add = float3(0.0f, 0.0f, 0.0f);
+        float dx = hw - abs(rel.x), dz = hd - abs(rel.z);
+        if (abs(n.x) < 0.5f && dx < _CaseBevel) add.x += sign(rel.x) * (1.0f - dx / _CaseBevel);
+        if (abs(n.z) < 0.5f && dz < _CaseBevel) add.z += sign(rel.z) * (1.0f - dz / _CaseBevel);
+        if (abs(n.y) < 0.5f && y1 - pos.y < _CaseBevel) add.y += 1.0f - (y1 - pos.y) / _CaseBevel;
+        if (abs(n.y) < 0.5f && pos.y - yw < _CaseBevel) add.y -= 1.0f - (pos.y - yw) / _CaseBevel;
+        n = normalize(n + add);
+    }
+
+    float3 pm = pos / MM_TO_UNIT;
+    float2 uvp = abs(n.y) > 0.5f ? pm.xz : (abs(n.x) > 0.5f ? pm.zy : pm.xy);
+    float grain = 0.6f * ValueNoise(uvp * 90.0f) + 0.4f * ValueNoise(uvp * 260.0f);
+    float fleck = step(0.985f, Hash21(floor(uvp * 300.0f)));
+
+    // 38_0 step 3: mold texture and exposed filler grains
+    float3 nFlat = n;          // normal without the mold texture (the plated gold ring keeps it)
+    float moldAlpha = -1.0f;   // GGX alpha of the molded surface; < 0 = the roughness sliders, as 37_0
+    float lift = 0.0f;         // brightness added by exposed filler grains
+    if (_CasePhys > 0.5f) {
+        fleck = 0.0f;
+        float3 tU = abs(n.y) > 0.5f ? float3(1.0f, 0.0f, 0.0f) : (abs(n.x) > 0.5f ? float3(0.0f, 0.0f, 1.0f) : float3(1.0f, 0.0f, 0.0f));
+        float3 tV = abs(n.y) > 0.5f ? float3(0.0f, 0.0f, 1.0f) : float3(0.0f, 1.0f, 0.0f);
+        float fpMM = max(gFootprint / MM_TO_UNIT, 1e-7f);
+        // EDM texture: 4 octaves (wavelengths 2l, l, l/2, l/4) that share the slope variance equally
+        float sk = 0.5f * _MoldTex.x;
+        float2 slope = float2(0.0f, 0.0f);
+        float varU = 0.0f;
+        [loop] for (int ko = 0; ko < 4; ko++) {
+            float lamK = 2.0f * _MoldTex.y / (float)(1 << ko);
+            float w = saturate(lamK / fpMM - 1.0f);   // 1 = at least 2 pixels wide: drawn as bumps; 0 = below a pixel: roughness
+            if (w > 0.0f) slope += (w * sk / NOISE38_SLOPE_RMS) * NoiseD38(uvp / lamK + float2(17.3f, 5.1f) * (float)ko).yz;
+            varU += (1.0f - w * w) * sk * sk;
+        }
+        moldAlpha = sqrt(_MoldTex.z * _MoldTex.z + 2.0f * varU);   // Beckmann equivalent: alpha^2 = 2 x slope variance per axis
+        n = normalize(n - slope.x * tU - slope.y * tV);
+        // silica filler grains that break through the resin skin: smooth glassy domes, lighter than the compound
+        float2 cp = uvp / _Filler.x;
+        float2 ci = floor(cp);
+        float rr = _Filler.z / _Filler.x;
+        float wF = saturate(_Filler.x / fpMM - 1.0f);   // grains drawn one by one only when the grain spacing spans 2+ pixels
+        float best = 1.0f;
+        float2 bestD = float2(0.0f, 0.0f);
+        [loop] for (uint jo = 0u; jo < 9u; jo++) {
+            float2 cc = ci + float2((float)(jo % 3u) - 1.0f, (float)(jo / 3u) - 1.0f);
+            if (Hash21(cc + 71.7f) >= _Filler.y) continue;
+            float2 ctr = cc + 0.15f + 0.7f * float2(Hash21(cc + 3.1f), Hash21(cc + 9.7f));
+            float2 dq = (cp - ctr) / (rr * (0.6f + 0.8f * Hash21(cc + 23.9f)));
+            float dd = length(dq);
+            if (dd < best) { best = dd; bestD = dq; }
+        }
+        if (best < 1.0f) {
+            lift = wF * _Filler.w;
+            n = normalize(n + (0.8f * wF) * (bestD.x * tU + bestD.y * tV));
+            moldAlpha = lerp(moldAlpha, 0.15f, wF);
+        }
+        lift += (1.0f - wF) * _Filler.w * _Filler.y * 3.3f * rr * rr;   // grains below the pixel: their mean share (pi E[r^2])
+    }
+
+    float3 grey = float3(0.40f, 0.41f, 0.42f) * (0.82f + 0.36f * grain) + fleck * 0.22f + lift;
+    float3 black = float3(0.035f, 0.035f, 0.038f) * (0.85f + 0.3f * grain) + 0.3f * lift;
+
+    float3 albedo = black;
+    float rough = 0.6f;
+    float markCov = 0.0f;      // 38_0: laser-marked share of this point
+    bool isGold = false;       // 38_0: plated gold ring around the aperture
+    if (topFace) {
+        albedo = grey;
+        rough = _Rough.x;
+        float2 q = rel.xz;
+        float s = min(hw, hd);
+        float rc = length(q);
+        if (rc < 0.13f * s) {   // center ejector hole: a real pit (normal tilts toward the middle)
+            albedo = rc < 0.10f * s ? float3(0.03f, 0.03f, 0.03f) : grey * 0.45f;
+            n = normalize(float3(-q.x, 0.10f * s, -q.y));
+        }
+        [loop] for (int k = 0; k < 8; k++) {   // ring of 8 mold dimples, each a shallow pit
+            float a = (float)k * 0.785398f;
+            float2 dq = q - 0.42f * s * float2(cos(a), sin(a));
+            float rd = 0.045f * s;
+            if (dot(dq, dq) < rd * rd) { albedo = grey * 0.65f; n = normalize(float3(-dq.x, rd * 0.9f, -dq.y)); }
+        }
+        if (RingMask(q, float2(-0.62f * hw, 0.72f * hd), 0.09f * s, 0.02f * s) + RingMask(q, float2(-0.36f * hw, 0.72f * hd), 0.09f * s, 0.02f * s) > 0.5f) albedo = grey * 0.45f;
+        if (RingMask(q, float2(0.62f * hw, 0.70f * hd), 0.13f * s, 0.022f * s) > 0.5f) albedo = float3(0.70f, 0.71f, 0.72f);
+        if (abs(q.x - 0.62f * hw) < 0.02f * s && abs(q.y - 0.70f * hd) < 0.07f * s) albedo = float3(0.70f, 0.71f, 0.72f);
+        if (_MarkTexOn > 0.5f) {   // 34_0: real marking text, two lines, near the -Z edge
+            float mw = 1.2f * hw, mh = mw * _MarkAspect;
+            float2 muv = float2((q.x + 0.5f * mw) / mw, (q.y + 0.70f * hd + 0.5f * mh) / mh);
+            if (muv.x >= 0.0f && muv.x <= 1.0f && muv.y >= 0.0f && muv.y <= 1.0f) {
+                uint tw, th;
+                _CaseMarkTex.GetDimensions(tw, th);
+                float mLod = _RayCones > 0.5f ? max(log2(max(gFootprint, 1e-9f) * (float)tw / mw), 0.0f) : 0.0f;   // 40_0 step 7: mip for the footprint
+                float mc = saturate(_CaseMarkTex.SampleLevel(sampler_CaseMarkTex, muv, mLod));
+                albedo = lerp(albedo, float3(0.74f, 0.75f, 0.76f), mc);
+                markCov = mc;
+                if (_CasePhys > 0.5f && _MarkDepth > 0.0f) {   // 38_0: engraved - the stroke walls tilt the normal
+                    float sc = exp2(floor(mLod));                 // 40_0: tap spacing at that mip
+                    float2 du = float2(sc / (float)tw, 0.0f), dv = float2(0.0f, sc / (float)th);
+                    float gx = (_CaseMarkTex.SampleLevel(sampler_CaseMarkTex, muv + du, mLod) - _CaseMarkTex.SampleLevel(sampler_CaseMarkTex, muv - du, mLod)) * 0.5f * (float)tw / (mw * sc);
+                    float gz = (_CaseMarkTex.SampleLevel(sampler_CaseMarkTex, muv + dv, mLod) - _CaseMarkTex.SampleLevel(sampler_CaseMarkTex, muv - dv, mLod)) * 0.5f * (float)th / (mh * sc);
+                    n = normalize(n + _MarkDepth * float3(gx, 0.0f, gz));   // height = -depth x coverage
+                }
+            }
+        }
+        else {
+        // laser marking: two rows of dot-matrix glyphs (lighter grey), near the -Z edge (as in 31_0)
+        float gh = 0.11f * s, gw = 0.065f * s, gap = 0.035f * s;
+        [loop] for (int row = 0; row < 2; row++) {
+            float vy = -0.50f * hd - (float)row * (gh + gap);
+            float2 lq = float2(q.x + 0.55f * hw, q.y - vy);
+            if (lq.x >= 0.0f && lq.y >= -gh * 0.5f && lq.y <= gh * 0.5f) {
+                float gi = floor(lq.x / (gw + gap));
+                float gx = lq.x - gi * (gw + gap);
+                if (gi < (row == 0 ? 5.0f : 4.0f) && gx < gw) {
+                    float2 cell = floor(float2(gx / gw * 3.0f, (lq.y / gh + 0.5f) * 5.0f));
+                    if (Hash21(cell + float2(gi * 7.0f + row * 31.0f, 3.0f)) > 0.42f) { albedo = float3(0.72f, 0.73f, 0.74f); markCov = 1.0f; }
+                }
+            }
+        }
+        }
+    }
+    else if (outerSide) {
+        if (pos.y < yFloorTop) { albedo = black; rough = 0.6f; } else { albedo = grey; rough = _Rough.x; }
+    }
+    else if (floorUnder) {
+        albedo = grey * 0.85f;
+        rough = _Rough.x;
+        float r = length(pos.xz - _PinholeXZ);
+        float R = _PinholeRadius;
+        if (r < 2.6f * R) { albedo = float3(0.62f, 0.46f, 0.13f) * (0.9f + 0.2f * grain); rough = 0.25f; isGold = _CasePhys > 0.5f; }
+        if (r > 1.75f * R && r < 1.95f * R) { albedo = float3(0.10f, 0.08f, 0.03f); isGold = false; }
+        if (r > 2.45f * R && r < 2.6f * R && _CasePhys < 0.5f) albedo = float3(0.85f, 0.70f, 0.30f);   // painted highlight (37_0 only)
+    }
+    if (moldAlpha >= 0.0f) rough = sqrt(saturate(moldAlpha));   // 38_0: molded faces get the roughness of the mold texture
+    rough = lerp(rough, 0.9f, markCov * _CasePhys);                // 38_0: laser-marked resin is matte (foamed, filler exposed)
+    m.base = albedo;
+    m.rough = rough;
+    m.n = n;
+    if (_CasePhys > 0.5f) {
+        m.spec = _MoldTex.w;   // 38_0: reflection of the compound from its index (1.55-1.60)
+        if (isGold) { m.nk = 1.0f; m.metallic = 1.0f; m.base = float3(1.0f, 0.77f, 0.34f); m.rough = _Rough.y; m.n = nFlat; }
+    }
+}
+
+// LED body (material 17): same layout as 32_0, now as a physical material. The clear epoxy is a glossy surface whose
+// base color is what the bent view ray sees on the substrate under it (pads, die, bond wire). The die glow is emission.
+void LedMaterial(float3 pos, float3 nW, float3 rdW, bool glowOn, inout Mat33 m) {
+    float3 c = _LightPosition.xyz - _LedAim * _LedHalf.y;
+    float3 o = pos - c;
+    float3 lp = float3(dot(o, _LedAxisL), dot(o, _LedAim), dot(o, _LedAxisW));
+    float3 d  = float3(dot(rdW, _LedAxisL), dot(rdW, _LedAim), dot(rdW, _LedAxisW));
+    float3 n  = float3(dot(nW, _LedAxisL), dot(nW, _LedAim), dot(nW, _LedAxisW));
+    float hx = _LedHalf.x, hy = _LedHalf.y, hz = _LedHalf.z;
+    float yb = -hy + _LedBase;
+    float mm = MM_TO_UNIT;
+    float3 white = float3(0.80f, 0.78f, 0.72f);
+    float3 gold  = float3(1.00f, 0.71f, 0.29f);
+
+    if (lp.y < yb - T_EPS) {   // substrate base
+        float2 uvp = (abs(n.y) > 0.5f ? lp.xz : (abs(n.x) > 0.5f ? lp.zy : lp.xy)) / mm;
+        float grain = ValueNoise(uvp * 70.0f);
+        float termLen = min(0.45f * mm, 0.6f * hx);
+        m.base = white * (0.9f + 0.2f * grain);
+        m.rough = 0.55f;
+        if (abs(n.x) > 0.5f) { m.base = abs(lp.z) < 0.35f * hz ? gold * 0.35f : gold; m.metallic = 1.0f; m.rough = _Rough.y; m.nk = (_LedVolume > 0.5f && abs(lp.z) >= 0.35f * hz) ? 1.0f : 0.0f; }
+        else if (abs(lp.x) > hx - termLen) { m.base = gold; m.metallic = 1.0f; m.rough = _Rough.y; m.nk = _LedVolume > 0.5f ? 1.0f : 0.0f; }
+        else if (n.y < -0.5f && abs(lp.x) < 0.12f * hx && abs(lp.z) < 0.6f * hz) m.base = float3(0.10f, 0.42f, 0.20f);
+        return;
+    }
+
+    // clear epoxy
+    m.rough = _Rough.w;
+    m.base = float3(0.30f, 0.33f, 0.34f);   // looking through to a far wall
+    float3 r = refract(d, n, 1.0f / 1.5f);
+    bool seesFloor = false;
+    if (r.y < -1e-4f) {
+        float t = (yb - lp.y) / r.y;
+        float3 q = lp + t * r;
+        if (abs(q.x) <= hx && abs(q.z) <= hz) {
+            seesFloor = true;
+            float3 col = white;
+            float padZ = 0.80f * hz;
+            bool padA = q.x < 0.18f * hx && abs(q.z) < padZ;
+            bool padB = q.x > 0.40f * hx && abs(q.z) < padZ;
+            if (padA || padB) col = gold * 0.85f;
+            if (q.x > 0.0f && q.x < 0.62f * hx && abs(q.z) < 0.02f * mm) col = float3(1.0f, 0.82f, 0.42f);
+            float dh = 0.15f * mm;
+            bool onDie = abs(q.x) < dh && abs(q.z) < dh;
+            if (onDie) col = length(q.xz) < 0.045f * mm ? gold : float3(0.09f, 0.09f, 0.11f);
+            m.base = col * 0.9f;
+            if (glowOn) {
+                float glow = (onDie ? 1.0f : 0.0f) + 0.35f * exp(-length(q.xz) / (0.22f * mm));
+                m.ledGlow = _LedDieGlow * glow;   // 38_0: x the LED light (LedLight38)
+            }
+        }
+    }
+    if (!seesFloor && glowOn) m.ledGlow = _LedDieGlow * 0.04f;
+    if (n.y > 0.5f && abs(length(lp.xz) - _LedWindowRadius) < 0.02f * mm) m.base += 0.10f;   // edge of the round window
+}
+
+// 34_0: circuit board (material 21). Green solder mask with copper traces under it, white outline around the chip,
+// gold pads where the pins go through, tan board edge.
+void PcbMaterial34(float3 pos, float3 n, inout Mat33 m) {
+    m.rough = 0.30f;
+    if (abs(n.y) < 0.5f) { m.base = float3(0.55f, 0.50f, 0.30f); m.rough = 0.7f; return; }
+    float2 p = pos.xz / MM_TO_UNIT;
+    float trace = step(0.62f, frac(p.x * 1.6f + 0.35f * floor(p.y * 0.5f))) * step(0.5f, frac(p.y * 0.5f));
+    m.base = lerp(float3(0.015f, 0.16f, 0.06f), float3(0.04f, 0.30f, 0.12f), trace);
+    float2 rel = pos.xz - _HousingCenter.xz;
+    float2 dq = abs(rel) - (float2(_HousingSize.x, _HousingSize.z) + 0.15f * MM_TO_UNIT);
+    if (abs(max(dq.x, dq.y)) < 0.015f * MM_TO_UNIT) { m.base = float3(0.85f, 0.85f, 0.82f); m.rough = 0.6f; }
+    float L = max(_PinSize.z, _PinSize.y);
+    float px = _HousingSize.x + L - 0.5f * _PinSize.y;
+    [loop] for (int k = 0; k < 8; k++) {
+        float2 pc = float2((k < 4 ? -1.0f : 1.0f) * px, ((float)(k & 3) - 1.5f) * _PinPlace.y);
+        float r = length(rel - pc);
+        if (r < 0.12f * MM_TO_UNIT) { m.base = r < 0.05f * MM_TO_UNIT ? float3(0.25f, 0.20f, 0.12f) : float3(1.0f, 0.75f, 0.35f); m.metallic = 1.0f; m.rough = 0.3f; m.nk = (_CasePhys > 0.5f && r >= 0.05f * MM_TO_UNIT) ? 1.0f : 0.0f; }
+    }
+}
+
+// 38_0 step 4: the floor under the clear LED epoxy (material 23; ids 30 and up are lights), seen from inside the epoxy, so every reflection is
+// against epoxy (index _LedEpoxy.x): white ceramic (alumina, index 1.76: almost no gloss under epoxy), gold die pad,
+// wire pad and bond wire, the dark GaAs die (index 3.6) with its gold top contact. The die top glows with the LED
+// spectrum. Physical brightness: the die radiance that gives the LED's on-axis intensity (the same LED that lights the
+// paper in DirectLight33): I0 = pi x strength x D^2 x spectrum = L_die x T x A / n^2. Layout as 32_0 (REPRESENTATIVE).
+void LedFloorMaterial38(float3 pos, inout Mat33 m) {
+    float3 c = _LightPosition.xyz - _LedAim * _LedHalf.y;
+    float3 o = pos - c;
+    float2 q = float2(dot(o, _LedAxisL), dot(o, _LedAxisW));
+    float hx = _LedHalf.x, hz = _LedHalf.z;
+    float nE = _LedEpoxy.x;
+    float3 gold = float3(1.0f, 0.77f, 0.34f);
+    m.medium = nE;
+    m.base = float3(0.80f, 0.78f, 0.72f);
+    m.rough = 0.55f;
+    m.spec = SpecForIor38(1.76f, nE);
+    bool padA = q.x < 0.18f * hx && abs(q.y) < 0.80f * hz;      // die pad, reaches the center
+    bool padB = q.x > 0.40f * hx && abs(q.y) < 0.80f * hz;      // wire pad
+    bool wire = q.x > 0.0f && q.x < 0.62f * hx && abs(q.y) < 0.02f * MM_TO_UNIT;
+    if (padA || padB || wire) { m.nk = 1.0f; m.metallic = 1.0f; m.base = gold; m.rough = _Rough.y; }
+    float dh = _LedEpoxy.z;
+    if (abs(q.x) < dh && abs(q.y) < dh) {
+        if (length(q) < 0.3f * dh) { m.nk = 1.0f; m.metallic = 1.0f; m.base = gold; m.rough = _Rough.y; }   // gold top contact
+        else {
+            m.nk = 0.0f;
+            m.metallic = 0.0f;
+            m.base = float3(0.06f, 0.06f, 0.07f);
+            m.rough = 0.15f;
+            m.spec = SpecForIor38(3.6f, nE);
+            if (ShowObj(4)) {
+                float r0 = (nE - 1.0f) / (nE + 1.0f);
+                m.ledGlow = _LedEpoxy.w > 0.5f ? PI33 * _LedViewStrength * _PaperRefDist2 * nE * nE / ((1.0f - r0 * r0) * 4.0f * dh * dh) : _LedDieGlow;
+            }
+        }
+    }
+}
+
+void GetMaterial33(HitRecord hit, float3 rd, out Mat33 m) {
+    m.base = float3(0.5f, 0.5f, 0.5f);
+    m.metallic = 0.0f;
+    m.rough = 0.5f;
+    m.spec = 1.0f;
+    m.emission = float3(0.0f, 0.0f, 0.0f);
+    m.n = hit.normal;
+    m.nk = 0.0f;        // 38_0
+    m.medium = 1.0f;
+    m.ledGlow = 0.0f;
+    m.nkN = float3(1.0f, 1.0f, 1.0f);
+    m.nkK = float3(0.0f, 0.0f, 0.0f);
+    int id = hit.materialID;
+    if (id == 2)       { m.base = _FloorColor.rgb; m.rough = 0.75f; }
+    else if (id == 9)  { float r = SurfaceReflectance(hit.position); m.base = float3(r, r, r); m.rough = 1.0f; m.spec = 0.0f; }
+    else if (id == 14) { m.base = HOUSING_BLACK; m.rough = 0.6f; }
+    else if (id == 12) { m.base = float3(0.2f, 0.28f, 0.38f); m.rough = 0.3f; }   // lens drawn as a plain solid (Enable Lens Visuals off)
+    else if (id == 17) {
+        if (ShowObj(20)) LedMaterial(hit.position, hit.normal, rd, ShowObj(4), m);
+        else {
+            float depth = dot(hit.position - _LightPosition.xyz, _LedAim);
+            bool isBase = depth < -(2.0f * _LedHalf.y - _LedBase);
+            m.base = isBase ? float3(0.16f, 0.13f, 0.10f) : float3(0.55f, 0.60f, 0.62f);
+            m.rough = isBase ? 0.6f : 0.15f;
+        }
+    }
+    else if (id == 18) {
+        m.base = float3(0.30f, 0.31f, 0.36f); m.metallic = 0.85f; m.rough = _Rough.z;
+        if (_CasePhys > 0.5f) { m.nk = 2.0f; m.metallic = 1.0f; m.base = float3(0.36f, 0.37f, 0.40f); }   // 38_0: real silicon
+    }
+    else if (id == 19 || id == 22) CaseMaterial(hit.position, hit.normal, id == 22, m);   // 34_0: 22 = rounded shell (one copy: 38_0)
+    else if (id == 21) PcbMaterial34(hit.position, hit.normal, m);        // 34_0: board
+    else if (id == 20) { m.base = float3(1.00f, 0.71f, 0.29f); m.metallic = 1.0f; m.rough = _Rough.y; if (_CasePhys > 0.5f) m.nk = 1.0f; }   // 38_0: real gold
+    else if (id == 23) LedFloorMaterial38(hit.position, m);   // 38_0 step 4
+}
+
+// ---------- surface reflection model (diffuse + GGX highlight) ----------
+// 38_0 (step 1, energy-correct reflection). With _EnergyComp = 1:
+//   - shadowing-masking: height-correlated Smith G2 (Heitz 2014) instead of the separable Schlick-k term
+//   - Fresnel: F0 .. F90, with F90 = 1 for normal plastic / metal and 0 when spec = 0 (paper stays pure Lambert)
+//   - multiple scattering inside the rough surface (Kulla-Conty 2017): the light single-scatter GGX loses comes back
+//   - diffuse coupled to the gloss layer: base / pi x (1 - Es(V)) (1 - Es(L)) / (1 - Es avg). Total never above 1.
+// With _EnergyComp = 0 the 37_0 reflection is used (for side-by-side checks). Sampling always uses visible normals
+// (Heitz 2018), which only lowers the noise: the average picture is the same.
+// 38_0 step 3: gold and silicon (nk = 1, 2) use their measured complex index: exact Fresnel at every wavelength.
+// n, k of gold / silicon at the 3 wavelengths (RGB mode: 650, 550, 450 nm), relative to the medium: once per hit
+void PrepNk38(inout Mat33 m) {
+    if (m.nk < 0.5f) return;
+    float3 lam = _Spectral > 0.5f ? gLam : float3(650.0f, 550.0f, 450.0f);
+    float2 a = NkAt38(m.nk, lam.x) / m.medium, b = NkAt38(m.nk, lam.y) / m.medium, d = NkAt38(m.nk, lam.z) / m.medium;
+    m.nkN = float3(a.x, b.x, d.x);
+    m.nkK = float3(a.y, b.y, d.y);
+}
+// ---------- 41_0: thin films on the silicon die ----------
+// Reflectance of the die: silicon under two clear passivation films (silicon nitride on top of silicon dioxide),
+// unpolarized, from the table the C# script computes (FilmR41 there: Airy summation of the waves bounced inside the
+// films, both polarizations, wavelength-dependent indices; checked against a transfer-matrix calculation). The table
+// runs over the angle cosine (0..1, 64 steps), the wavelength (380-780 nm, 2 nm) and the local thickness factor
+// (1 +- the variation, 24 steps); read with linear interpolation (default films: mean error 0.001, largest 0.03 in
+// reflectance). The die is in air.
+float FilmAt41(float c, float lam) {
+    float u = (saturate(c) * 63.0f + 0.5f) / 64.0f;
+    float v = (clamp((lam - 380.0f) / 2.0f, 0.0f, 200.0f) + 0.5f) / 201.0f;
+    float w = _DieFilm.z > 1e-6f ? (saturate((gFilmScale - 1.0f + _DieFilm.z) / (2.0f * _DieFilm.z)) * 23.0f + 0.5f) / 24.0f : 0.5f;
+    return _FilmLut.SampleLevel(sampler_FilmLut, float3(u, v, w), 0);
+}
+float3 FilmFresnel41(float c) {
+    float3 lam = _Spectral > 0.5f ? gLam : float3(650.0f, 550.0f, 450.0f);
+    return float3(FilmAt41(c, lam.x), FilmAt41(c, lam.y), FilmAt41(c, lam.z));
+}
+
+float3 F0Of(Mat33 m) {
+    float3 F0 = lerp(float3(0.04f, 0.04f, 0.04f) * m.spec, m.base, m.metallic);   // 41_0: one return
+    if (m.nk > 1.5f && _DieFilm.w > 0.5f) F0 = FilmFresnel41(1.0f);    // 41_0: silicon under its films
+    else if (m.nk > 0.5f) {   // normal incidence: ((n - 1)^2 + k^2) / ((n + 1)^2 + k^2)
+        float3 nm = m.nkN - 1.0f, np = m.nkN + 1.0f, k2 = m.nkK * m.nkK;
+        F0 = (nm * nm + k2) / (np * np + k2);
+    }
+    return F0;
+}
+float  F90Of(Mat33 m) { return _EnergyComp > 0.5f ? lerp(saturate(m.spec), 1.0f, m.metallic) : 1.0f; }
+float3 FresnelOf38(Mat33 m, float c, float3 F0, float F90) {
+    float3 F = F0 + (F90 - F0) * pow(1.0f - c, 5.0f);                            // 41_0: one return
+    if (m.nk > 1.5f && _DieFilm.w > 0.5f) F = FilmFresnel41(c);        // 41_0: silicon under its films
+    else if (m.nk > 0.5f) F = float3(FresnelConductor38(c, m.nkN.x, m.nkK.x), FresnelConductor38(c, m.nkN.y, m.nkK.y), FresnelConductor38(c, m.nkN.z, m.nkK.z));
+    return F;
+}
+float AlphaOf(Mat33 m) { float r = clamp(m.rough, 0.04f, 1.0f); return r * r; }
+
+// Smith Lambda for GGX (mu = cosine to the normal)
+float LambdaGgx38(float mu, float a2) {
+    float mu2 = max(mu * mu, 1e-8f);
+    return 0.5f * (-1.0f + sqrt(1.0f + a2 * (1.0f - mu2) / mu2));
+}
+float G1Ggx38(float mu, float a2) { return 1.0f / (1.0f + LambdaGgx38(abs(mu), a2)); }
+
+// 38_0: directional albedo of single-scatter GGX, split for Fresnel: E_F(mu) = F0 x A + F90 x B (table made in C#)
+float2 GgxLutAB38(float mu, float rough) {
+    float fx = clamp(mu * 32.0f - 0.5f, 0.0f, 31.0f);
+    float fy = saturate((clamp(rough, 0.04f, 1.0f) - 0.04f) / 0.96f) * 31.0f;
+    int x0 = min((int)fx, 30), y0 = min((int)fy, 30);
+    float tx = fx - (float)x0, ty = fy - (float)y0;
+    float2 a = lerp(_GgxLut[y0 * 32 + x0].xy, _GgxLut[y0 * 32 + x0 + 1].xy, tx);
+    float2 b = lerp(_GgxLut[(y0 + 1) * 32 + x0].xy, _GgxLut[(y0 + 1) * 32 + x0 + 1].xy, tx);
+    return lerp(a, b, ty);
+}
+
+// 38_0: the same, averaged over all directions (cosine weighted)
+float2 GgxLutAvg38(float rough) {
+    float fy = saturate((clamp(rough, 0.04f, 1.0f) - 0.04f) / 0.96f) * 31.0f;
+    int y0 = min((int)fy, 30);
+    return lerp(_GgxLut[1024 + y0].xy, _GgxLut[1024 + y0 + 1].xy, fy - (float)y0);
+}
+
+float SpecChance(Mat33 m, float NoV) {
+    if (m.metallic > 0.999f) return 0.9f;   // 38_0: metals (gold, silicon too) have no matte part: same result as the formula
+    float3 F0 = lerp(float3(0.04f, 0.04f, 0.04f) * m.spec, m.base, m.metallic);
+    float3 F = F0 + (F90Of(m) - F0) * pow(1.0f - NoV, 5.0f);
+    float fs = Weight38(F);
+    float fd = Weight38(m.base) * (1.0f - m.metallic);
+    return clamp(fs / max(fs + fd, 1e-5f), 0.1f, 0.9f);
+}
+
+// 38_0: matte body x cos at the normal where the light enters (NdL), per unit base color, coupled to the gloss layer:
+// it gets only what the gloss layer leaves, (1 - Es(V)) (1 - Es(L)) / (1 - Es avg), so the total stays at most 1.
+float3 BodyPart38(Mat33 m, float NoV, float NdL, float3 F0, float F90) {
+    float bodyCos = max(NdL, 0.0f) * ((1.0f - m.metallic) / PI33);
+    if (_EnergyComp < 0.5f || NdL <= 0.0f) return float3(bodyCos, bodyCos, bodyCos);
+    float2 abV = GgxLutAB38(NoV, m.rough);
+    float2 abD = GgxLutAB38(NdL, m.rough);
+    float2 av  = GgxLutAvg38(m.rough);
+    float EV = abV.x + abV.y, ED = abD.x + abD.y, Eavg = av.x + av.y;
+    float3 Favg = F0 + (F90 - F0) / 21.0f;
+    float3 Fms = Favg * Favg * Eavg / max(1.0f - Favg * (1.0f - Eavg), 1e-4f);
+    float3 EtV = F0 * abV.x + F90 * abV.y + Fms * (1.0f - EV);        // all light the gloss layer sends back
+    float3 EtL = F0 * abD.x + F90 * abD.y + Fms * (1.0f - ED);
+    float3 EtA = F0 * av.x  + F90 * av.y  + Fms * (1.0f - Eavg);
+    return bodyCos * saturate(1.0f - EtV) * saturate(1.0f - EtL) / max(1.0f - EtA, 1e-4f);
+}
+
+// 38_0: the two parts of the reflection toward V of light from L, both already x cos:
+//   spec = gloss layer (microfacets + multiple scattering) at the shading normal N
+//   body = matte body per unit base color, at the normal Nd where the light enters (Nd = N except paper with light spread)
+void BsdfParts38(Mat33 m, float3 N, float3 Nd, float3 V, float3 L, out float3 spec, out float3 body) {
+    spec = float3(0.0f, 0.0f, 0.0f);
+    body = float3(0.0f, 0.0f, 0.0f);
+    float NoL = dot(N, L);
+    float NdL = dot(Nd, L);
+    if (NoL <= 0.0f && NdL <= 0.0f) return;
+    float NoV = max(dot(N, V), 1e-4f);
+    float a = AlphaOf(m);
+    float a2 = a * a;
+    float3 F0 = F0Of(m);
+    float F90 = F90Of(m);
+    if (NoL > 0.0f) {
+        float3 H = normalize(V + L);
+        float NoH = saturate(dot(N, H));
+        float VoH = saturate(dot(V, H));
+        float dd = NoH * NoH * (a2 - 1.0f) + 1.0f;
+        float D = a2 / (PI33 * dd * dd);
+        float G;
+        if (_EnergyComp > 0.5f) G = 1.0f / (1.0f + LambdaGgx38(NoV, a2) + LambdaGgx38(NoL, a2));
+        else { float k = a * 0.5f; G = (NoV / (NoV * (1.0f - k) + k)) * (NoL / (NoL * (1.0f - k) + k)); }
+        spec = FresnelOf38(m, VoH, F0, F90) * (D * G / (4.0f * NoV));   // D G / (4 NoV NoL) x NoL
+    }
+    body = BodyPart38(m, NoV, NdL, F0, F90);
+    if (_EnergyComp > 0.5f && NoL > 0.0f) {   // multiple scattering lobe
+        float2 abV = GgxLutAB38(NoV, m.rough);
+        float2 abL = GgxLutAB38(NoL, m.rough);
+        float2 av  = GgxLutAvg38(m.rough);
+        float Eavg = av.x + av.y;
+        float3 Favg = F0 + (F90 - F0) / 21.0f;
+        float3 Fms = Favg * Favg * Eavg / max(1.0f - Favg * (1.0f - Eavg), 1e-4f);
+        spec += Fms * ((1.0f - (abV.x + abV.y)) * (1.0f - (abL.x + abL.y)) / (PI33 * max(1.0f - Eavg, 1e-4f))) * NoL;
+    }
+}
+
+// Reflected share of light arriving from L toward V, times cos(angle of L).
+float3 EvalBsdf33(Mat33 m, float3 N, float3 V, float3 L) {
+    float3 s, b;
+    BsdfParts38(m, N, N, V, L, s, b);
+    return s + m.base * b;
+}
+
+// Chance (per solid angle) that SampleBsdf33 picks direction L.
+float PdfBsdf33(Mat33 m, float3 N, float3 V, float3 L) {
+    float NoL = dot(N, L);
+    if (NoL <= 0.0f) return 0.0f;
+    float NoV = max(dot(N, V), 1e-4f);
+    float3 H = normalize(V + L);
+    float NoH = saturate(dot(N, H));
+    float VoH = dot(V, H);
+    float a = AlphaOf(m);
+    float a2 = a * a;
+    float dd = NoH * NoH * (a2 - 1.0f) + 1.0f;
+    float D = a2 / (PI33 * dd * dd);
+    float ps = SpecChance(m, NoV);
+    float pSpec = VoH > 0.0f ? D / (4.0f * NoV * (1.0f + LambdaGgx38(NoV, a2))) : 0.0f;   // 38_0: visible normals, G1(V) D / (4 NoV)
+    return ps * pSpec + (1.0f - ps) * NoL / PI33;
+}
+
+// 38_0: GGX visible-normal sampling (Heitz 2018): a microfacet normal around N, as seen from V
+float3 SampleGgxVndf38(float3 N, float3 V, float a, float u1, float u2) {
+    float3 T = normalize(abs(N.y) < 0.9f ? cross(N, float3(0, 1, 0)) : cross(N, float3(1, 0, 0)));
+    float3 B = cross(N, T);
+    float3 Ve = float3(dot(V, T), dot(V, B), max(dot(V, N), 1e-4f));
+    float3 Vh = normalize(float3(a * Ve.x, a * Ve.y, Ve.z));
+    float lensq = Vh.x * Vh.x + Vh.y * Vh.y;
+    float3 T1 = lensq > 1e-7f ? float3(-Vh.y, Vh.x, 0.0f) * rsqrt(lensq) : float3(1.0f, 0.0f, 0.0f);
+    float3 T2 = cross(Vh, T1);
+    float r = sqrt(u1);
+    float ph = 6.2831853f * u2;
+    float t1 = r * cos(ph);
+    float t2 = r * sin(ph);
+    float s = 0.5f * (1.0f + Vh.z);
+    t2 = (1.0f - s) * sqrt(max(1.0f - t1 * t1, 0.0f)) + s * t2;
+    float3 Nh = t1 * T1 + t2 * T2 + sqrt(max(1.0f - t1 * t1 - t2 * t2, 0.0f)) * Vh;
+    float3 Hl = normalize(float3(a * Nh.x, a * Nh.y, max(Nh.z, 1e-6f)));
+    return T * Hl.x + B * Hl.y + N * Hl.z;
+}
+
+float3 SampleBsdf33(Mat33 m, float3 N, float3 V, inout uint rng) {
+    float NoV = max(dot(N, V), 1e-4f);
+    float3 d = N;   // 41_0: one return (the same random numbers in the same order)
+    if (NextRandom(rng) < SpecChance(m, NoV)) {
+        float a = AlphaOf(m);
+        float u1 = NextRandom(rng);
+        float u2 = NextRandom(rng);
+        d = reflect(-V, SampleGgxVndf38(N, V, a, u1, u2));
+    }
+    else d = CosineDir(N, rng);
+    return d;
+}
+
+// ---------- 38_0 step 5: paper ----------
+// A thin cellulose gloss layer (index 1.53) over the matte fiber body. The fiber slopes are averaged over the pixel
+// (LEAN mapping, Olano & Baker 2010): mean slope = shading normal, slope variance added to the GGX roughness, so the
+// sheen is right at every distance and nothing flickers. The ink / toner film is glossier. The body reflectance is set
+// so the total reflectance (gloss + body, averaged over directions) stays the paper's measured matte value.
+void PaperMaterial38(float3 pos, inout Mat33 m) {
+    float lod = max(log2(max(gFootprint, 1e-9f) / _PaperTexel), 0.0f);
+    // 40_0 step 7: the ink map is averaged over the footprint too (its mips), like the fiber slopes
+    float cov = saturate(_MarkMap.SampleLevel(sampler_PaperHeight, pos.xz / _PaperTileSize, _RayCones > 0.5f ? lod : 0.0f) * _MarksEnabled * gMarkView);
+    gPaperCov = cov;     // 41_0: for the measured paper / ink spectra
+    gPaperEtA = 0.0f;
+    float4 mom = _PaperSlope.SampleLevel(sampler_PaperSlope, (pos.xz - _PatchCenter.xz) / _PaperTileSize, lod);
+    float varS = max(mom.z - mom.x * mom.x, 0.0f) + max(mom.w - mom.y * mom.y, 0.0f);
+    float a0 = lerp(_PaperGloss.x, _PaperGloss.z, cov);
+    m.rough = sqrt(saturate(sqrt(a0 * a0 + varS)));
+    m.spec = lerp(_PaperGloss.y, _PaperGloss.w, cov);
+    m.metallic = 0.0f;
+    m.n = normalize(float3(-mom.x, 1.0f, -mom.y));
+    if (_EnergyComp > 0.5f) {
+        float R = m.base.x;
+        float F0 = 0.04f * m.spec, F90 = saturate(m.spec);
+        float2 av = GgxLutAvg38(m.rough);
+        float Eavg = av.x + av.y;
+        float Favg = F0 + (F90 - F0) / 21.0f;
+        float Fms = Favg * Favg * Eavg / max(1.0f - Favg * (1.0f - Eavg), 1e-4f);
+        float EtA = F0 * av.x + F90 * av.y + Fms * (1.0f - Eavg);
+        gPaperEtA = EtA;   // 41_0
+        float b = saturate((R - EtA) / max(1.0f - EtA, 1e-4f));
+        m.base = float3(b, b, b);
+    }
+}
+
+// ---------- 38_0 step 4: the clear LED epoxy as a real volume ----------
+// LED frame: x = length, y = along the aim (front face = +y), z = width. The epoxy is the box above the substrate.
+bool LedIsEpoxy38(float3 pos) {
+    float3 c = _LightPosition.xyz - _LedAim * _LedHalf.y;
+    return dot(pos - c, _LedAim) > -_LedHalf.y + _LedBase + T_EPS;
+}
+
+// Where a ray that starts inside the epoxy box leaves it: distance, the face (0 = x, 1 = y, 2 = z) and the ray in the LED frame
+float EpoxyExit38(float3 origin, float3 dir, out int ax, out float3 ld) {
+    float3 c = _LightPosition.xyz - _LedAim * _LedHalf.y;
+    float3 o = origin - c;
+    float3 lo = float3(dot(o, _LedAxisL), dot(o, _LedAim), dot(o, _LedAxisW));
+    ld = float3(dot(dir, _LedAxisL), dot(dir, _LedAim), dot(dir, _LedAxisW));
+    float3 lds = float3(abs(ld.x) < 1e-8f ? 1e-8f : ld.x, abs(ld.y) < 1e-8f ? 1e-8f : ld.y, abs(ld.z) < 1e-8f ? 1e-8f : ld.z);
+    float yb = -_LedHalf.y + _LedBase;
+    float3 tF = max((float3(-_LedHalf.x, yb, -_LedHalf.z) - lo) / lds, (_LedHalf.xyz - lo) / lds);
+    ax = (tF.x <= tF.y && tF.x <= tF.z) ? 0 : (tF.y <= tF.z ? 1 : 2);
+    return max(min(min(tF.x, tF.y), tF.z), 0.0f);
+}
+
+// Share of outside light along L that reaches point P on the floor under the epoxy: Fresnel transmission at the epoxy
+// surface it crosses (seen from outside) and absorption on the way. Light refracts there; for a flat surface over a
+// matte floor the light that arrives is the light without the epoxy x this share, so the shadow ray may go straight,
+// as for the other clear parts.
+float3 EpoxyTransmit38(float3 P, float3 L) {
+    int ax;
+    float3 ld;
+    float tE = EpoxyExit38(P, L, ax, ld);
+    float cosO = ax == 0 ? abs(ld.x) : (ax == 1 ? abs(ld.y) : abs(ld.z));
+    return (1.0f - FresnelDielectric38(cosO, _LedEpoxy.x)) * exp(-EpoxyAbs38() * (tE / MM_TO_UNIT));
+}
+
+// One step of a ray inside the epoxy (absorption on the way). It reaches either the floor (hit = material 23, shaded by
+// the caller like any surface) or the epoxy surface from inside, where it reflects (Fresnel, total internal reflection
+// beyond 42 degrees) or leaves into the air (inEpoxy = false). Rough surface: microfacet normal from visible-normal
+// sampling, weight G1 of the new direction (Walter et al. 2007). Radiance seen from inside is n^2 x the outside value.
+// Returns false when the path ends.
+bool EpoxyStep38(inout Ray ray, inout float3 thr, inout HitRecord hit, inout bool inEpoxy, out float seg, inout uint rng) {
+    int ax;
+    float3 ld;
+    float tE = EpoxyExit38(ray.origin, ray.direction, ax, ld);
+    seg = tE;
+    thr *= exp(-EpoxyAbs38() * (tE / MM_TO_UNIT));
+    float3 q = ray.origin + tE * ray.direction;
+    if (ax == 1 && ld.y < 0.0f) {
+        hit.didIntersect = true;
+        hit.t = tE;
+        hit.position = q;
+        hit.normal = _LedAim;
+        hit.materialID = 23;
+        return true;
+    }
+    float3 nOut = ax == 0 ? _LedAxisL * sign(ld.x) : (ax == 1 ? _LedAim * sign(ld.y) : _LedAxisW * sign(ld.z));
+    float nE = _LedEpoxy.x;
+    float aE = clamp(_Rough.w, 0.04f, 1.0f);
+    aE *= aE;
+    float u1 = NextRandom(rng);
+    float u2 = NextRandom(rng);
+    float3 Hm = SampleGgxVndf38(-nOut, -ray.direction, aE, u1, u2);
+    float cosI = dot(-ray.direction, Hm);
+    if (cosI <= 0.0f) return false;
+    float3 dir;
+    if (NextRandom(rng) < FresnelDielectric38(cosI, 1.0f / nE)) {
+        dir = reflect(ray.direction, Hm);
+        if (dot(dir, nOut) >= 0.0f) return false;
+        thr *= G1Ggx38(dot(dir, nOut), aE * aE);
+        ray.origin = q - nOut * (0.5f * T_EPS);
+    }
+    else {
+        dir = refract(ray.direction, Hm, nE);
+        if (dot(dir, dir) < 1e-6f) return false;
+        dir = normalize(dir);
+        if (dot(dir, nOut) <= 0.0f) return false;
+        thr *= G1Ggx38(dot(dir, nOut), aE * aE) * (nE * nE);
+        ray.origin = q + nOut * (0.5f * T_EPS);
+        inEpoxy = false;
+    }
+    ray.direction = dir;
+    return true;
+}
+
+// ---------- environment ----------
+float3 EnvRadianceLod(float3 d, float lod) {
+    if (_Furnace > 0.5f) return float3(1.0f, 1.0f, 1.0f);   // 40_0 step 10: white furnace - a uniform environment of 1
+    float cr = cos(_EnvRotation), sr = sin(_EnvRotation);
+    d = float3(cr * d.x - sr * d.z, d.y, sr * d.x + cr * d.z);
+    float2 uvE = float2(atan2(d.z, d.x) / 6.2831853f + 0.5f, acos(clamp(d.y, -1.0f, 1.0f)) / PI33);
+    float3 mapCol = _EnvMap.SampleLevel(sampler_EnvMap, uvE, lod).rgb;
+    // built-in studio: dim dome, one large soft box overhead, a warm strip and a cool strip at the sides, dark floor
+    float3 col = d.y > 0.0f ? lerp(float3(0.30f, 0.31f, 0.33f), float3(0.12f, 0.13f, 0.15f), saturate(d.y))
+                            : float3(0.07f, 0.07f, 0.075f);
+    if (d.y > 0.05f) {
+        float2 p = d.xz / d.y;
+        float box = (1.0f - smoothstep(0.55f, 0.75f, abs(p.x))) * (1.0f - smoothstep(0.35f, 0.50f, abs(p.y)));
+        col += float3(4.0f, 4.0f, 4.0f) * box;
+    }
+    float az = atan2(d.z, d.x);
+    float el = asin(clamp(d.y, -1.0f, 1.0f));
+    float elMask = smoothstep(0.05f, 0.15f, el) * (1.0f - smoothstep(0.75f, 0.95f, el));
+    float d1 = abs(atan2(sin(az - 1.0f), cos(az - 1.0f)));
+    float d2 = abs(atan2(sin(az + 2.2f), cos(az + 2.2f)));
+    col += float3(3.0f, 2.7f, 2.3f) * (1.0f - smoothstep(0.14f, 0.22f, d1)) * elMask;
+    col += float3(1.8f, 2.0f, 2.4f) * (1.0f - smoothstep(0.10f, 0.18f, d2)) * elMask;
+    return (_UseEnvMap > 0.5f ? mapCol : col) * _EnvIntensity;
+}
+float3 EnvRadiance(float3 d) { return EnvRadianceLod(d, 0.0f); }
+
+// ---------- 40_0 step 6: environment importance sampling ----------
+// The table (CSEnvBake + the C# script) is a piecewise-constant density over the (u, v) square of EnvRadiance's map:
+// u = atan2(z, x) / 2 pi + 0.5, v = acos(y) / pi, in the map's own frame (turned by _EnvRotation). A cell's weight is its
+// brightness x sin(theta), so a direction is picked in proportion to the light it brings. Density per solid angle =
+// density over (u, v) / (2 pi^2 sin(theta)).
+float3 EnvToMap40(float3 d) { float cr = cos(_EnvRotation), sr = sin(_EnvRotation); return float3(cr * d.x - sr * d.z, d.y, sr * d.x + cr * d.z); }
+float3 EnvToWorld40(float3 q) { float cr = cos(_EnvRotation), sr = sin(_EnvRotation); return float3(cr * q.x + sr * q.z, q.y, -sr * q.x + cr * q.z); }
+float3 EnvDirOfUv40(float2 uv) {
+    float ph = 6.2831853f * (uv.x - 0.5f), th = PI33 * uv.y;
+    float st = sin(th);
+    return float3(st * cos(ph), cos(th), st * sin(ph));
+}
+// Density (per solid angle) with which EnvSample40 picks the world direction d
+float EnvPdf40(float3 d) {
+    float3 q = EnvToMap40(d);
+    uint W = (uint)_EnvTable.x, H = (uint)_EnvTable.y;
+    float u = atan2(q.z, q.x) / 6.2831853f + 0.5f;
+    float v = acos(clamp(q.y, -1.0f, 1.0f)) / PI33;
+    uint iu = min((uint)(u * (float)W), W - 1u), iv = min((uint)(v * (float)H), H - 1u);
+    return _EnvPdf[iv * W + iu] / max(2.0f * PI33 * PI33 * sqrt(saturate(1.0f - q.y * q.y)), 1e-7f);
+}
+// A world direction drawn in proportion to the environment's light: a row, then a cell in it (bisection on the
+// cumulative shares), then a uniform point in the cell. pdf = its density per solid angle.
+float3 EnvSample40(float u1, float u2, out float pdf) {
+    uint W = (uint)_EnvTable.x, H = (uint)_EnvTable.y;
+    uint lo = 0u, hi = H;
+    [loop] while (hi - lo > 1u) { uint mid = (lo + hi) >> 1; if (_EnvMarg[mid] <= u1) lo = mid; else hi = mid; }
+    uint iv = lo;
+    float r0 = _EnvMarg[iv], r1 = _EnvMarg[iv + 1u];
+    uint base = iv * (W + 1u);
+    lo = 0u; hi = W;
+    [loop] while (hi - lo > 1u) { uint mid = (lo + hi) >> 1; if (_EnvCond[base + mid] <= u2) lo = mid; else hi = mid; }
+    uint iu = lo;
+    float c0 = _EnvCond[base + iu], c1 = _EnvCond[base + iu + 1u];
+    float2 uv = float2(((float)iu + saturate((u2 - c0) / max(c1 - c0, 1e-12f))) / (float)W,
+                       ((float)iv + saturate((u1 - r0) / max(r1 - r0, 1e-12f))) / (float)H);
+    pdf = _EnvPdf[iv * W + iu] / max(2.0f * PI33 * PI33 * sin(PI33 * uv.y), 1e-7f);
+    return EnvToWorld40(EnvDirOfUv40(uv));
+}
+
+// Is anything solid between a point and a light? Clear parts (lens, holder, chip glass) let the light through.
+bool Occluded33(float3 o, float3 d, float maxT, bool skipLed, bool roughPaper) {
+    Ray sr;
+    sr.origin = o;
+    sr.direction = d;
+    sr.wavelength = 0.0f;
+    HitRecord sh;
+    sh.didIntersect = false;
+    sh.t = maxT;
+    sh.position = float3(0, 0, 0);
+    sh.normal = float3(0, 0, 0);
+    sh.materialID = 0;
+    if (_Pkg42.x > 0.5f) IntersectPackage42(sr, sh, 14, ShowObj(8) && ShowObj(18));   // 42_0: datasheet package
+    else if (_RealGeo34 > 0.5f) IntersectCase34(sr, sh, 14, ShowObj(7), ShowObj(8), ShowObj(18));
+    else IntersectHousingParts(sr, sh, 14, ShowObj(7), ShowObj(8));
+    if (ShowObj(10)) IntersectChipDie(sr, sh, 18);
+    if (ShowObj(17)) { if (_Pkg42.x > 0.5f) IntersectPins42(sr, sh, 20); else if (_RealGeo34 > 0.5f) IntersectCasePins34(sr, sh, 20); else IntersectCasePins(sr, sh, 20); }
+    if (_ShowPcb34 > 0.5f) IntersectHousingBox(sr, sh, _PcbCenter.xyz - _PcbHalf.xyz, _PcbCenter.xyz + _PcbHalf.xyz, 21);
+    if (ShowObj(18) && _Pkg42.x < 0.5f && abs(d.y) > 1e-6f) {   // case top, from either side (42_0: the package body has its own)
+        float t = (_PinPlace.z + 2.0f * T_EPS - o.y) / d.y;
+        if (t > T_EPS && t < sh.t) {
+            float2 rel = o.xz + t * d.xz - _HousingCenter.xz;
+            if (abs(rel.x) <= _HousingSize.x && abs(rel.y) <= _HousingSize.z) { sh.didIntersect = true; sh.t = t; }
+        }
+    }
+    if (!skipLed && ShowObj(3)) IntersectLed34(sr, sh);
+    if (roughPaper && ShowObj(0)) IntersectRoughPatch(sr, sh, _PatchCenter, _PatchHalfSize, 9);
+    return sh.didIntersect;
+}
+
+// Light arriving straight from the lights at point P, already reflected toward V. 36_0: one pass per light
+// (LED, movable light, one studio light picked at random) with a single shared shadow test, so the kernel stays small.
+// 38_0: surf = 0 solid surface, 1 paper, 2 floor under the clear LED epoxy.
+//   Paper (step 5): the matte part of the light enters at P' near P (exponential spread, the sensor's model of 30_0;
+//   the ink is crossed at P' and at P) and the brighteners turn UV-violet light into blue (spectral mode).
+//   LED floor (step 4): lit through the epoxy surface (Fresnel transmission, absorption), never by the LED itself.
+// 40_0 step 6: a fourth pass for the environment - directions drawn in proportion to its brightness, weighted against
+//   bounce rays (power heuristic) - which also lights the brighteners, so every shadow ray goes through one test.
+//   Studio lights are picked in proportion to their power. The LED light leaves from a random point of its round
+//   window (soft shadow edges). Brightener light is never weighted against bounce rays (bounce rays do not carry it):
+//   it keeps the full light-sample share (38_0 weighted it under the ball and studio lights and lost part of it).
+//   Furnace test (step 10): only the environment pass.
+float3 DirectLight33(float3 P, float3 Ng, float3 N, float3 V, Mat33 m, int surf, inout uint rng) {
+    float3 sum = float3(0.0f, 0.0f, 0.0f);
+    bool onPaper = surf == 1;
+    float3 Pd = P, Nd = N;                     // 38_0: where the matte light enters, and the surface normal there
+    float inkRatio = 1.0f;                     // 38_0: ink crossed at P' instead of a second time at P
+    float lamX = 350.0f;                       // 38_0: brightener excitation wavelength (nm)
+    float3 fluoK = float3(0.0f, 0.0f, 0.0f);   // 38_0: brightener light per unit excitation (0 = none)
+    if (onPaper && _PaperPhys > 0.5f && _Furnace < 0.5f) {
+        if (_SpreadDist > 0.0f) {
+            float u = max(NextRandom(rng), 1e-6f);
+            float rS = min(-_SpreadDist * log(u), 8.0f * _SpreadDist);
+            float aS = 6.2831853f * NextRandom(rng);
+            float2 q = P.xz + rS * float2(cos(aS), sin(aS));
+            float2 qc = q - _PatchCenter.xz;
+            float e = _PaperTexel * 0.5f;
+            float h0 = SurfaceHeight(qc);
+            float hx = SurfaceHeight(qc + float2(e, 0.0f)) - h0;
+            float hz = SurfaceHeight(qc + float2(0.0f, e)) - h0;
+            Pd = float3(q.x, _PatchCenter.y + h0, q.y);
+            Nd = normalize(float3(-hx, e, -hz));
+            inkRatio = InkPass(Pd) / max(InkPass(P), 1e-3f);
+        }
+        if (_Oba.w > 0.5f && _Spectral > 0.5f) {
+            float u1 = max(NextRandom(rng), 1e-7f);
+            float u2 = NextRandom(rng);
+            lamX = _Oba.y + _Oba.z * sqrt(-2.0f * log(u1)) * cos(6.2831853f * u2);   // drawn from the absorption band
+            fluoK = ObaK38(lamX);
+        }
+    }
+    bool fluo = fluoK.x + fluoK.y + fluoK.z > 0.0f;
+    float3 o = Pd + Ng * (onPaper ? _PaperTexel * 0.05f : 2.0f * T_EPS);
+    bool roughShadow = onPaper && _PaperShadows > 0.5f;
+    bool envOn = _EnvTable.z > 0.5f;           // 40_0 step 6: the environment table is ready
+    bool lightsOn = _Furnace < 0.5f;           // 40_0 step 10: the furnace test has only the environment
+
+    [loop] for (int li = 0; li < 4; li++) {   // 40_0: pass 3 = the environment
+        float3 L = float3(0.0f, 1.0f, 0.0f);
+        float maxT = 0.0f;
+        float3 light = float3(0.0f, 0.0f, 0.0f);   // 38_0: radiance of the light at the 3 wavelengths (RGB mode: RGB)
+        float lightX = 0.0f;                       // 38_0: the same at the excitation wavelength
+        float kL = 0.0f;                           // 38_0: geometry, beam and weighting factor
+        float misPl = 0.0f;                        // 38_0: > 0 = chance of this light sample (weighted against bounce rays)
+
+        if (li == 0) {
+            // LED: a point light with the cos^m beam. pi x strength gives the same paper brightness as PaperShade in 32_0.
+            if (_LedViewStrength <= 0.0f || surf == 2 || !lightsOn) continue;   // 38_0: the LED does not light its own inside
+            float3 lp = _LightPosition.xyz;
+            if (_LedDisk > 0.5f) {   // 40_0 step 6: a random point of the round LED window (soft shadow edges)
+                float3 A = _LedAim;
+                float3 T = normalize(abs(A.y) < 0.9f ? cross(A, float3(0, 1, 0)) : cross(A, float3(1, 0, 0)));
+                float3 B = cross(A, T);
+                float rr = _LedWindowRadius * sqrt(NextRandom(rng));
+                float aa = 6.2831853f * NextRandom(rng);
+                lp += (T * cos(aa) + B * sin(aa)) * rr;
+            }
+            float3 toL = lp - Pd;
+            float d2 = max(dot(toL, toL), 1e-12f);
+            L = toL * rsqrt(d2);
+            float beam = pow(saturate(dot(-L, _LedAim)), _LedBeamPower);
+            if ((dot(N, L) <= 0.0f && dot(Nd, L) <= 0.0f) || dot(Ng, L) <= 0.0f || beam <= 1e-4f) continue;
+            maxT = sqrt(d2) - 2.0f * T_EPS;
+            light = LedLight38();                  // 38_0 step 4: the LED spectrum
+            lightX = fluo ? LedSpecAt38(lamX) : 0.0f;
+            kL = PI33 * _LedViewStrength * beam * _PaperRefDist2 / d2;
+        }
+        else if (li == 1) {
+            if (_MoveLightOn < 0.5f || !lightsOn) continue;
+            if (_MoveLightType == 1) {
+                // 37_0 spot: a random point on the lamp lens (soft shadows), light only inside the cone, soft cone edge.
+                // Light on the surface = intensity x cone / distance^2 (x the surface's own reflection).
+                float3 A = _SpotDir.xyz;
+                float3 T = normalize(abs(A.y) < 0.9f ? cross(A, float3(0, 1, 0)) : cross(A, float3(1, 0, 0)));
+                float3 B = cross(A, T);
+                float sr = _MoveLightPos.w * sqrt(NextRandom(rng));
+                float sa = 6.2831853f * NextRandom(rng);
+                float3 lp = _MoveLightPos.xyz + (T * cos(sa) + B * sin(sa)) * sr;
+                float3 toL = lp - Pd;
+                float d2 = max(dot(toL, toL), 1e-12f);
+                L = toL * rsqrt(d2);
+                float cone = smoothstep(_SpotDir.w, _SpotParams.x, dot(-L, A));
+                if (cone <= 0.0f || (dot(N, L) <= 0.0f && dot(Nd, L) <= 0.0f) || dot(Ng, L) <= 0.0f) continue;
+                maxT = sqrt(d2) - 2.0f * T_EPS;
+                kL = cone / d2;
+            }
+            else if (_MoveLightType == 2) {
+                // 37_0 directional: parallel light from one direction; its angular size softens the shadows
+                float3 wc = -_SpotDir.xyz;
+                float cosMax = _SpotParams.y;
+                float cosT = 1.0f - NextRandom(rng) * (1.0f - cosMax);
+                float sinT = sqrt(saturate(1.0f - cosT * cosT));
+                float ph = 6.2831853f * NextRandom(rng);
+                float3 T = normalize(abs(wc.y) < 0.9f ? cross(wc, float3(0, 1, 0)) : cross(wc, float3(1, 0, 0)));
+                float3 B = cross(wc, T);
+                L = normalize(T * (sinT * cos(ph)) + B * (sinT * sin(ph)) + wc * cosT);
+                if ((dot(N, L) <= 0.0f && dot(Nd, L) <= 0.0f) || dot(Ng, L) <= 0.0f) continue;
+                maxT = 1e4f;
+                kL = 1.0f;
+            }
+            else {
+                // movable light (ball): a direction inside the cone the ball covers, weighted against bounce rays
+                float3 toC = _MoveLightPos.xyz - Pd;
+                float d2 = dot(toC, toC);
+                float r = _MoveLightPos.w;
+                if (d2 <= r * r * 1.0001f) continue;
+                float3 wc = toC * rsqrt(d2);
+                float cosMax = sqrt(saturate(1.0f - r * r / d2));
+                float cosT = 1.0f - NextRandom(rng) * (1.0f - cosMax);
+                float sinT = sqrt(saturate(1.0f - cosT * cosT));
+                float ph = 6.2831853f * NextRandom(rng);
+                float3 T = normalize(abs(wc.y) < 0.9f ? cross(wc, float3(0, 1, 0)) : cross(wc, float3(1, 0, 0)));
+                float3 B = cross(wc, T);
+                L = normalize(T * (sinT * cos(ph)) + B * (sinT * sin(ph)) + wc * cosT);
+                if ((dot(N, L) <= 0.0f && dot(Nd, L) <= 0.0f) || dot(Ng, L) <= 0.0f) continue;
+                misPl = 1.0f / (6.2831853f * max(1.0f - cosMax, 1e-7f));
+                float b = dot(L, toC);
+                maxT = b - sqrt(max(b * b - (d2 - r * r), 0.0f)) - 2.0f * T_EPS;   // to the ball surface
+            }
+            light = Emit33(_MoveLightColor.rgb);
+            lightX = fluo ? EmitAt38(_MoveLightColor.rgb, lamX) : 0.0f;
+        }
+        else if (li == 2) {
+            // one studio light, picked by power (40_0), weighted against the chance that a bounce ray would have found it
+            if (_StudioCount <= 0 || !lightsOn) continue;
+            float uS = NextRandom(rng);
+            int i = 0;
+            [loop] for (int k = 0; k < _StudioCount - 1; k++) if (uS >= _StudioPick[k].y) i = k + 1;
+            float su = (2.0f * NextRandom(rng) - 1.0f) * _StudioU[i].w;
+            float sv = (2.0f * NextRandom(rng) - 1.0f) * _StudioV[i].w;
+            float3 lp = _StudioPos[i].xyz + _StudioU[i].xyz * su + _StudioV[i].xyz * sv;
+            float3 toL = lp - Pd;
+            float d2 = max(dot(toL, toL), 1e-12f);
+            L = toL * rsqrt(d2);
+            float cosL = -dot(_StudioN[i].xyz, L);
+            if (cosL <= 1e-4f || (dot(N, L) <= 0.0f && dot(Nd, L) <= 0.0f) || dot(Ng, L) <= 0.0f) continue;
+            float area = 4.0f * _StudioU[i].w * _StudioV[i].w;
+            misPl = d2 / (cosL * area) * _StudioPick[i].x;
+            maxT = sqrt(d2) - 2.0f * T_EPS;
+            light = Emit33(_StudioColor[i].rgb);
+            lightX = fluo ? EmitAt38(_StudioColor[i].rgb, lamX) : 0.0f;
+        }
+        else {
+            // 40_0 step 6: the environment (and, as in 38_0, the brighteners it lights). Without a table only the
+            // brighteners use this pass (cosine-weighted directions): bounce rays carry the reflected part alone.
+            if (!(envOn || (fluo && _EnvIntensity > 0.0f))) continue;
+            float pl;
+            if (envOn) {
+                float e1 = NextRandom(rng);
+                float e2 = NextRandom(rng);
+                L = EnvSample40(e1, e2, pl);
+            }
+            else { L = CosineDir(Nd, rng); pl = max(dot(Nd, L), 0.0f) / PI33; }
+            if (!(dot(Ng, L) > 0.0f) || (dot(N, L) <= 0.0f && dot(Nd, L) <= 0.0f) || !(pl > 1e-8f)) continue;
+            maxT = 1e4f;
+            float3 envC = EnvRadiance(L);
+            light = envOn ? Emit33(envC) : float3(0.0f, 0.0f, 0.0f);
+            lightX = fluo ? EmitAt38(envC, lamX) : 0.0f;
+            misPl = pl;
+        }
+
+        float kF = kL;                             // 40_0: brighteners keep the full light-sample share
+        if (misPl > 0.0f) {
+            float pb = PdfBsdf33(m, N, V, L);
+            kL = misPl / (misPl * misPl + pb * pb);   // power heuristic
+            kF = 1.0f / misPl;
+        }
+        float3 fS, fB;
+        BsdfParts38(m, N, Nd, V, L, fS, fB);                    // 38_0: gloss layer at P, matte body where the light enters
+        float3 contrib = (fS + m.base * (fB * inkRatio)) * light * kL;
+        if (fluo) contrib += fluoK * fB * (lightX * kF);       // 38_0 step 5: brighteners
+        if (surf == 2) contrib *= EpoxyTransmit38(Pd, L);      // 38_0 step 4: through the LED epoxy surface
+        if (!Occluded33(o, L, maxT, li == 0 || surf == 2, li == 0 && roughShadow)) sum += contrib;
+    }
+    return sum;
+}
+
+[numthreads(8, 8, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID) {
+    uint width, height;
+    AccumulationBuffer.GetDimensions(width, height);
+    uint stepP = (uint)clamp(_PreviewStep, 1, 8);   // 35_0: preview block size
+    uint2 pix = id.xy * stepP;
+    float stepF = (float)stepP;
+    if (pix.x >= width || pix.y >= height) return;
+
+    uint rngState = GenerateSeed(pix, width, _Time) ^ ((uint)_SampleIndex * 2654435761u);
+    gMarkView = ShowObj(1) ? 1.0f : 0.0f;
+    float3 lensCenter = float3(_SensorCenter.x, _LensY, _SensorCenter.z);
+    float3 camO = _CameraToWorld._m03_m13_m23;
+    float2 dims = float2(width, height);
+    // 34_0: camera frame and focus distance (autofocus: whatever is at the screen center)
+    float3 camR = normalize(_CameraToWorld._m00_m10_m20);
+    float3 camU = normalize(_CameraToWorld._m01_m11_m21);
+    float3 camF = -normalize(_CameraToWorld._m02_m12_m22);
+    float focusD = _AutoFocus > 0.5f ? _FocusBuf[0] : _FocusDist;
+
+    // overlays (axes, chief-ray arrows): found once with the ray through the pixel center, always sharp, never lit
+    Ray cRay;
+    cRay.origin = camO;
+    cRay.direction = CamDir33((float2(pix) + 0.5f * stepF) / dims);
+    cRay.wavelength = 0.0f;
+    HitRecord ov;
+    ov.didIntersect = false;
+    ov.t = 1e20f;
+    ov.position = float3(0, 0, 0);
+    ov.normal = float3(0, 0, 0);
+    ov.materialID = 0;
+    if (ShowObj(16)) {
+        IntersectBillboardAxis(cRay, ov, float3(1.0f, 0.0f, 0.0f), 0.04f * MM_TO_UNIT, 5);
+        IntersectBillboardAxis(cRay, ov, float3(0.0f, 1.0f, 0.0f), 0.04f * MM_TO_UNIT, 6);
+        IntersectBillboardAxis(cRay, ov, float3(0.0f, 0.0f, 1.0f), 0.04f * MM_TO_UNIT, 7);
+    }
+    if (ShowObj(14) || ShowObj(15)) IntersectChiefVectors(cRay, ov);
+    if (_Furnace > 0.5f) ov.didIntersect = false;   // 40_0 step 10: no overlays in the furnace test
+    float3 ovColor = float3(0.0f, 0.0f, 0.0f);
+    if (ov.didIntersect) {
+        if (ov.materialID == 5)       ovColor = float3(1.6f, 0.05f, 0.05f);
+        else if (ov.materialID == 6)  ovColor = float3(0.05f, 1.6f, 0.05f);
+        else if (ov.materialID == 7)  ovColor = float3(0.05f, 0.05f, 1.6f);
+        else ovColor = (ov.materialID == 15 ? float3(0.3f, 2.5f, 3.0f) : float3(3.0f, 1.5f, 0.2f)) * (0.45f + 0.55f * abs(dot(ov.normal, cRay.direction)));
+    }
+
+    // pixel positions: a low-discrepancy sequence shifted per pixel (cleaner edges and blur than plain random)
+    float2 pixShift = float2(Hash21(float2(pix) + 0.37f), Hash21(float2(pix.yx) + 11.13f));
+    float lamShift = Hash21(float2(pix) + 5.71f);   // 38_0: per-pixel start of the wavelength sequence
+    int spp = clamp(_SamplesPerFrame, 1, 64);
+    int maxDepth = clamp(_PathBounces, 1, 12);
+
+    float3 sumRGB = float3(0.0f, 0.0f, 0.0f);
+    float3 sumN = float3(0.0f, 0.0f, 0.0f), sumA = float3(0.0f, 0.0f, 0.0f);   // 35_0: guide pictures
+    float sumZ = 0.0f;
+    float2 sumM = float2(0.0f, 0.0f);   // 40_0 step 9: luminance and luminance^2 of the samples (per-pixel noise)
+
+    [loop]
+    for (int s = 0; s < spp; s++)
+    {
+        float fi = (float)((((uint)max(_SampleIndex - 1, 0)) * (uint)spp + (uint)s) & 0xFFFFu);
+        float2 jit = frac(pixShift + fi * float2(0.7548776662f, 0.5698402910f));
+        Ray ray;
+        ray.origin = camO;
+        ray.direction = CamDir33((float2(pix) + jit * stepF) / dims);
+        ray.wavelength = 0.0f;
+        if (_ApertureRadius > 0.0f) {   // 34_0: real aperture - rays start across the lens and meet on the focus plane
+            float3 focusP = camO + ray.direction * (focusD / max(dot(ray.direction, camF), 1e-3f));
+            float lr = sqrt(NextRandom(rngState)) * _ApertureRadius;
+            float la = 6.2831853f * NextRandom(rngState);
+            ray.origin = camO + camR * (lr * cos(la)) + camU * (lr * sin(la));
+            ray.direction = normalize(focusP - ray.origin);
+        }
+        float3 thr = float3(1.0f, 1.0f, 1.0f);
+        float3 L = float3(0.0f, 0.0f, 0.0f);
+        SetWavelengths38(frac(lamShift + fi * 0.6180339887f));   // 38_0: 3 wavelengths for this path (spectral mode)
+        bool heroOnly = false;         // 38_0: true after dispersive glass - only the hero wavelength goes on
+        bool inEpoxy = false;          // 38_0 step 4: the ray is inside the clear LED epoxy
+        bool camChain = true;          // 38_0 step 4: no bounce yet outside the LED epoxy (the die glow is seen)
+        float tChain = 0.0f;           // 38_0: length of the sharp path from the camera (pixel footprint)
+        float coc = 0.0f;              // 38_0: blur circle of the camera lens at the first hit (units)
+        int depth = 0;                 // surface bounces so far (clear glass does not count)
+        bool sharp = true;             // the last turn was the camera, or clear glass: lights are seen at full strength
+        float lastPdf = 0.0f;
+        bool viaOptics = false;
+        bool fromPaper = false;
+        float3 gN = float3(0.0f, 0.0f, 0.0f), gA = float3(1.0f, 1.0f, 1.0f);
+        float gZ = 1e4f;
+        float coneW = 0.0f;                     // 40_0 step 7: width of the ray cone here (units)
+        float coneA = _PixelAngle * stepF;      // 40_0 step 7: its spread angle (radians): one pixel to start
+        float gPath = 0.0f;                     // 40_0 step 9: distance along the path (guides behind clear parts)
+        bool gPending = _GuideThrough > 0.5f;   // 40_0 step 9: the guides wait for the first rough surface
+        float3 gTint = float3(1.0f, 1.0f, 1.0f);
+
+        [loop]
+        for (int i = 0; i < 24; i++)
+        {
+            HitRecord hit;
+            hit.didIntersect = false;
+            hit.t = 1e20f;
+            hit.position = float3(0, 0, 0);
+            hit.normal = float3(0, 0, 0);
+            hit.materialID = 0;
+            if (inEpoxy) {   // 38_0 step 4: inside the clear LED epoxy - the floor under it, or its surface from inside
+                float seg;
+                if (!EpoxyStep38(ray, thr, hit, inEpoxy, seg, rngState)) break;
+                if (sharp) tChain += seg;
+                coneW += coneA * seg;   // 40_0 step 7
+                gPath += seg;
+                if (!hit.didIntersect) continue;
+            }
+            else {
+                SceneHit33(ray, hit, lensCenter, depth == 0 || viaOptics, !fromPaper, i > 0);
+                if (sharp && hit.didIntersect) tChain += hit.t;
+                if (hit.didIntersect) { coneW += coneA * hit.t; gPath += hit.t; }   // 40_0 steps 7, 9
+                if (i == 0 && hit.didIntersect && _ApertureRadius > 0.0f)   // 38_0: blur circle of the camera lens there
+                    coc = 2.0f * _ApertureRadius * abs(dot(hit.position - camO, camF) - focusD) / max(focusD, 1e-4f);
+                if (i == 0) coneW = max(coneW, coc);   // 40_0 step 7: the cone is at least as wide as the lens blur
+            }
+            if (i == 0) {   // 35_0: what the camera sees first, for the denoiser
+                bool useOv = ov.didIntersect && ov.t < hit.t;
+                if (useOv || hit.didIntersect) {
+                    gN = useOv ? ov.normal : hit.normal;
+                    if (dot(gN, ray.direction) > 0.0f) gN = -gN;
+                    gZ = useOv ? ov.t : hit.t;
+                }
+            }
+
+            if (i == 0 && ov.didIntersect && ov.t < hit.t) {   // overlay in front
+                L = Emit33(ovColor);
+                break;
+            }
+
+            if (!hit.didIntersect) {
+                float3 env = Emit33((depth == 0 && i == 0 && _BackgroundMode < 0.5f && _Furnace < 0.5f) ? _BackdropColor.rgb : EnvRadiance(ray.direction));
+                if (!sharp && _EnvTable.z > 0.5f) {   // 40_0 step 6: weighted against the environment light pass (power heuristic)
+                    float pe = EnvPdf40(ray.direction);
+                    env *= lastPdf * lastPdf / (lastPdf * lastPdf + pe * pe);
+                }
+                if (depth > 0) env = min(env, float3(_FireflyClamp, _FireflyClamp, _FireflyClamp) / max(thr, 1e-3f));
+                L += thr * env;
+                break;
+            }
+
+            int mid = hit.materialID;
+
+            if (_Furnace > 0.5f && (mid >= 30 || mid == 4 || mid == 10)) {   // 40_0 step 10: lights and overlays are not in the furnace
+                ray.origin = hit.position + ray.direction * T_EPS;
+                continue;
+            }
+
+            if (mid == 41 || mid == 42) {   // 37_0: front of the spot lamp. Lens glows toward the cone; rim and back are dark.
+                if (mid == 41 && sharp) {    // bounce rays add nothing here: the spot is fully counted by the direct light test
+                    float cone = smoothstep(_SpotDir.w, _SpotParams.x, dot(-ray.direction, _SpotDir.xyz));
+                    L += thr * Emit33(_MoveLightColor.rgb) * (cone / (PI33 * _MoveLightPos.w * _MoveLightPos.w));
+                }
+                break;
+            }
+
+            if (mid == 40) {   // 36_0: the movable light, seen by the camera, in a mirror, or found by a bounce ray
+                float w = 1.0f;
+                if (!sharp) {
+                    float3 toC = _MoveLightPos.xyz - ray.origin;
+                    float r2 = _MoveLightPos.w * _MoveLightPos.w;
+                    float cosMax = sqrt(saturate(1.0f - r2 / max(dot(toC, toC), 1e-12f)));
+                    float pl = 1.0f / (6.2831853f * max(1.0f - cosMax, 1e-7f));
+                    w = lastPdf * lastPdf / (lastPdf * lastPdf + pl * pl);
+                }
+                L += thr * Emit33(_MoveLightColor.rgb) * w;
+                break;
+            }
+
+            if (mid >= 30) {   // a studio light found by a bounce ray
+                int li = mid - 30;
+                float w = 1.0f;
+                if (!sharp) {
+                    float cosL = max(-dot(_StudioN[li].xyz, ray.direction), 1e-4f);
+                    float pl = hit.t * hit.t / (cosL * 4.0f * _StudioU[li].w * _StudioV[li].w) * _StudioPick[li].x;   // 40_0: picked by power
+                    w = lastPdf * lastPdf / (lastPdf * lastPdf + pl * pl);
+                }
+                L += thr * Emit33(_StudioColor[li].rgb) * w;
+                break;
+            }
+
+            if (mid == 4) {   // old-style glowing LED window (Real Led Look off): seen by the camera and in mirrors only
+                if (sharp) L += thr * LedLight38() * (4.0f * max(_LedDieGlow, 1.0f));
+                break;
+            }
+
+            if (mid == 10) {   // sensor plane overlay (image + grid), partly see-through
+                if (NextRandom(rngState) > _SensorOpacity) {
+                    if (ray.direction.y < 0.0f && ShowObj(9)) {
+                        float2 relG = abs(hit.position.xz - _ChipGlassCenter.xz);
+                        if (relG.x <= _ChipGlassHalf.x && relG.y <= _ChipGlassHalf.z) {
+                            float3 refrG = refract(ray.direction, float3(0.0f, 1.0f, 0.0f), 1.0f / _LensIndex);
+                            if (dot(refrG, refrG) > 1e-6f) ray.direction = normalize(refrG);
+                        }
+                    }
+                    ray.origin = hit.position + ray.direction * T_EPS;
+                    viaOptics = true;
+                    continue;
+                }
+                if (!sharp) break;   // not a light source for the rest of the scene
+                float3 sensorColor = _SensorColor.rgb;
+                float2 cells   = max(_SensorGridCells, float2(1.0f, 1.0f));
+                float2 gridUV  = (hit.position.xz - _SensorCenter.xz + _SensorHalfSize) / (2.0f * _SensorHalfSize);
+                float2 gridPos = gridUV * cells;
+                if (ShowObj(12)) {
+                    uint2 cellIdx = (uint2)clamp(floor(gridPos), float2(0.0f, 0.0f), cells - 1.0f);
+                    sensorColor = SensorImage[cellIdx].rrr * _SensorExposure;
+                }
+                if (ShowObj(13)) {
+                    float2 cellFrac = frac(gridPos);
+                    float2 distToLine = min(cellFrac, 1.0f - cellFrac);
+                    float2 distToEdge = min(gridPos, cells - gridPos);
+                    if (min(distToEdge.x, distToEdge.y) < _SensorBorderWidth * 0.5f) sensorColor = _SensorBorderColor.rgb;
+                    else if (min(distToLine.x, distToLine.y) < _SensorLineWidth * 0.5f) sensorColor = _SensorGridColor.rgb;
+                }
+                L += thr * Emit33(max(sensorColor, 0.0f));
+                break;
+            }
+
+            if (mid == 12 && _EnableLensVisuals > 0.5f) {   // clear parts: lens, holder, chip glass. Reflect or pass (Fresnel)
+                float3 Ngl = hit.normal;
+                bool entering = dot(ray.direction, Ngl) < 0.0f;
+                if (!entering) Ngl = -Ngl;
+                bool dispersive = _Spectral > 0.5f && _DispersionB > 0.0f;   // 38_0: index depends on the wavelength
+                float nG = dispersive ? GlassIndex38() : _LensIndex;
+                float eta = entering ? (1.0f / nG) : nG;
+                float cosI = saturate(dot(-ray.direction, Ngl));
+                float F0g = pow((nG - 1.0f) / (nG + 1.0f), 2.0f);
+                float fres = F0g + (1.0f - F0g) * pow(1.0f - cosI, 5.0f);
+                float3 refr = refract(ray.direction, Ngl, eta);
+                bool tir = dot(refr, refr) < 1e-6f;
+                float3 newDirG = (tir || NextRandom(rngState) < fres) ? reflect(ray.direction, Ngl) : normalize(refr);
+                if (dispersive && !heroOnly) {   // 38_0: the other wavelengths would bend differently: they stop here,
+                    thr = float3(3.0f * thr.x, 0.0f, 0.0f);   // the hero carries on alone (x 3 keeps the average right)
+                    heroOnly = true;
+                }
+                ray.origin = hit.position + newDirG * (T_EPS * 0.5f);
+                ray.direction = newDirG;
+                viaOptics = true;
+                continue;
+            }
+
+            if (mid == 17 && _LedVolume > 0.5f && ShowObj(20) && LedIsEpoxy38(hit.position)) {
+                // 38_0 step 4: the clear LED epoxy from outside - reflect or enter (Fresnel), rough surface (visible normals)
+                float3 Ne = hit.normal;
+                if (dot(ray.direction, Ne) > 0.0f) Ne = -Ne;
+                float nE = _LedEpoxy.x;
+                float aE = clamp(_Rough.w, 0.04f, 1.0f);
+                aE *= aE;
+                float u1 = NextRandom(rngState);
+                float u2 = NextRandom(rngState);
+                float3 Hm = SampleGgxVndf38(Ne, -ray.direction, aE, u1, u2);
+                float cosE = dot(-ray.direction, Hm);
+                if (cosE <= 0.0f) break;
+                float3 dirE;
+                if (NextRandom(rngState) < FresnelDielectric38(cosE, nE)) {
+                    dirE = reflect(ray.direction, Hm);
+                    if (dot(dirE, Ne) <= 0.0f) break;
+                    thr *= G1Ggx38(dot(dirE, Ne), aE * aE);
+                    ray.origin = hit.position + Ne * (0.5f * T_EPS);
+                }
+                else {
+                    dirE = refract(ray.direction, Hm, 1.0f / nE);
+                    if (dot(dirE, dirE) < 1e-6f) break;
+                    dirE = normalize(dirE);
+                    if (dot(dirE, Ne) >= 0.0f) break;
+                    thr *= G1Ggx38(dot(dirE, Ne), aE * aE) / (nE * nE);   // radiance inside = n^2 x outside: seen from outside / n^2
+                    ray.origin = hit.position - Ne * (0.5f * T_EPS);
+                    inEpoxy = true;
+                }
+                ray.direction = dirE;
+                viaOptics = true;
+                continue;
+            }
+
+            // ---- solid surface ----
+            if (_RayCones > 0.5f) gFootprint = max(coneW, coc) / max(abs(dot(hit.normal, ray.direction)), 0.2f);   // 40_0 step 7: ray cone
+            else gFootprint = sharp ? max(tChain * _PixelAngle * stepF, coc) : 1e3f;   // 38_0: pixel size here (filters fine detail)
+            Mat33 m;
+            GetMaterial33(hit, ray.direction, m);
+            if (mid == 18) gFilmScale = 1.0f + _DieFilm.z * (2.0f * ValueNoise(hit.position.xz / MM_TO_UNIT * 8.0f) - 1.0f);   // 41_0: uneven die films
+            if (mid == 9 && _PaperPhys > 0.5f) PaperMaterial38(hit.position, m);   // 38_0 step 5
+            PrepNk38(m);                                                           // 38_0 step 3: gold / silicon optics
+            if (_Furnace > 0.5f) {   // 40_0 step 10: white furnace - every surface keeps all light (metals: F0 = 1)
+                m.base = float3(1.0f, 1.0f, 1.0f);
+                m.nk = 0.0f;
+                m.emission = float3(0.0f, 0.0f, 0.0f);
+                m.ledGlow = 0.0f;
+            }
+            float3 V = -ray.direction;
+            float3 Ng = hit.normal;
+            if (dot(Ng, V) < 0.0f) Ng = -Ng;
+            float3 N = m.n;
+            if (dot(N, V) < 0.0f) N = Ng;   // shading normal turned away from the viewer: use the true face
+
+            if (gPending) {   // 40_0 step 9: guides from the first rough surface (through glass, epoxy and polished metal)
+                gN = Ng;
+                gZ = gPath;
+                gA = gTint * max(m.base, 0.02f);
+                if (depth == 0 && m.metallic > 0.5f && AlphaOf(m) < 0.03f) gTint *= max(m.base, 0.02f);   // a mirror: look further
+                else gPending = false;
+            }
+            else if (i == 0) gA = max(m.base, 0.02f);   // 35_0
+            float3 baseRgb = m.base;             // 41_0
+            m.base = Refl38(m.base);             // 38_0: RGB colors -> values at the 3 wavelengths (spectral mode)
+            if (_Spectral > 0.5f && _Furnace < 0.5f) {   // 41_0: measured spectra replace the RGB colors
+                if (mid == 9 && _PaperPhys > 0.5f && (_SpecUse.x > 0.5f || _SpecUse.y > 0.5f)) {
+                    // paper and ink: the measured total reflectance R; the matte body under the gloss layer is solved per
+                    // wavelength (as PaperMaterial38 does for one value), so the total stays R
+                    float3 Rp = _SpecUse.x > 0.5f ? SpecTab3_41(0) : float3(_PaperReflectance, _PaperReflectance, _PaperReflectance);
+                    float3 Ri = _SpecUse.y > 0.5f ? SpecTab3_41(1) : float3(_MarkReflectance, _MarkReflectance, _MarkReflectance);
+                    m.base = saturate((lerp(Rp, Ri, gPaperCov) - gPaperEtA) / max(1.0f - gPaperEtA, 1e-4f));
+                }
+                else if ((mid == 19 || mid == 22) && _SpecUse.z > 0.5f && m.nk < 0.5f)
+                    m.base = saturate(SpecTab3_41(2) * (Lum33(baseRgb) / 0.4086f));   // case compound; 0.4086 = luminance of its old grey
+            }
+            if (mid == 9 && _PaperPhys > 0.5f && _Oba.w > 0.5f && _Spectral > 0.5f && _Furnace < 0.5f && _SpecUse.x < 0.5f)   // 38_0 step 5: brighteners absorb UV-violet (41_0: a measured curve already has it)
+                m.base *= 1.0f - 0.8f * float3(ObaAbs38(gLam.x), ObaAbs38(gLam.y), ObaAbs38(gLam.z));
+            m.emission = Emit33(m.emission);
+            L += thr * m.emission;
+            if (m.ledGlow > 0.0f && (mid != 23 || camChain)) L += thr * (m.ledGlow * LedLight38());   // 38_0: LED die light
+
+            float3 direct = thr * DirectLight33(hit.position, Ng, N, V, m, mid == 9 ? 1 : (mid == 23 ? 2 : 0), rngState);
+            if (depth > 0) direct = min(direct, float3(_FireflyClamp, _FireflyClamp, _FireflyClamp));
+            L += direct;
+
+            depth++;
+            if (depth >= maxDepth) break;
+
+            float3 newDir = SampleBsdf33(m, N, V, rngState);
+            if (dot(newDir, Ng) <= 0.0f) break;
+            float pdf = PdfBsdf33(m, N, V, newDir);
+            if (pdf < 1e-6f) break;
+            thr *= EvalBsdf33(m, N, V, newDir) / pdf;
+            lastPdf = pdf;
+            coneA = min(coneA + 2.0f * sqrt(1.0f / (PI33 * max(pdf, 1e-4f))), 2.0f);   // 40_0 step 7: the lobe it took widens the cone
+            sharp = false;
+            camChain = camChain && mid == 23;   // 38_0: still only inside the LED epoxy
+            inEpoxy = mid == 23;                // 38_0: from the floor under the epoxy the ray goes back up into it
+            fromPaper = mid == 9;
+            viaOptics = false;
+            ray.origin = hit.position + Ng * (mid == 9 ? _PaperTexel * 0.05f : 2.0f * T_EPS);
+            ray.direction = newDir;
+
+            if (depth >= 2) {   // weak paths end at random; the survivors are boosted so the average stays right
+                float pSurvive = clamp(max(thr.x, max(thr.y, thr.z)), 0.05f, 1.0f);
+                if (NextRandom(rngState) > pSurvive) break;
+                thr /= pSurvive;
+            }
+        }
+
+        if (_Spectral > 0.5f) L = _SpecUse.w > 0.5f ? SpecToCam41(L) : SpecToRgb38(L);   // 38_0: 3 wavelengths -> CIE XYZ -> linear sRGB (41_0: or the camera's raw RGB)
+        if (!(L.x + L.y + L.z < 1e30f)) L = float3(0.0f, 0.0f, 0.0f);   // drop a broken sample
+        sumRGB += L;
+        sumN += gN;
+        sumA += gA;
+        sumZ += gZ;
+        float lumS = dot(L, float3(0.2126f, 0.7152f, 0.0722f));   // 40_0 step 9
+        sumM += float2(lumS, lumS * lumS);
+    }
+
+    float inv = 1.0f / (float)spp;
+    float3 frameRGB = sumRGB * inv;
+
+    float4 gNew = float4(sumN * inv, sumZ * inv);
+    float4 aNew = float4(sumA * inv, 1.0f);
+    float4 mNew = float4(sumM * inv, 0.0f, 1.0f);   // 40_0 step 9
+    [loop] for (uint by = 0; by < stepP; by++) {   // 35_0: preview writes the whole block
+        [loop] for (uint bx = 0; bx < stepP; bx++) {
+            uint2 q = pix + uint2(bx, by);
+            if (q.x >= width || q.y >= height) continue;
+            float4 prevAccum = AccumulationBuffer[q];
+            float prevCount = min(prevAccum.w, (float)(_SampleIndex - 1));
+            float blendFactor = 1.0f / (prevCount + 1.0f);
+            AccumulationBuffer[q] = float4(lerp(prevAccum.xyz, frameRGB, blendFactor), prevCount + 1.0f);
+            GuideN[q] = lerp(GuideN[q], gNew, blendFactor);
+            GuideA[q] = lerp(GuideA[q], aNew, blendFactor);
+            GuideM[q] = lerp(GuideM[q], mNew, blendFactor);
+        }
+    }
+}
+
+// ---------- 40_0 step 6: environment table ----------
+// One cell of the table: the environment's brightness (luminance) x sin(theta), averaged over 4 x 4 points of the cell
+// (each point reads the map at the mip that matches its share). The C# script turns the cells into cumulative tables.
+[numthreads(8, 8, 1)]
+void CSEnvBake(uint3 id : SV_DispatchThreadID) {
+    uint W, H;
+    _EnvBakeDst.GetDimensions(W, H);
+    if (id.x >= W || id.y >= H) return;
+    float sum = 0.0f;
+    [loop] for (int k = 0; k < 16; k++) {
+        float2 uv = (float2(id.xy) + (float2((float)(k & 3), (float)(k >> 2)) + 0.5f) * 0.25f) / float2((float)W, (float)H);
+        float3 c = EnvRadianceLod(EnvToWorld40(EnvDirOfUv40(uv)), _EnvBakeLod);
+        sum += dot(max(c, 0.0f), float3(0.2126f, 0.7152f, 0.0722f)) * sin(PI33 * uv.y);
+    }
+    _EnvBakeDst[id.xy] = sum * (1.0f / 16.0f);
+}

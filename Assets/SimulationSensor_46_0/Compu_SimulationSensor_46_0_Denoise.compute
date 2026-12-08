@@ -1,0 +1,69 @@
+// Compu_SimulationSensor_46_0_Denoise.compute
+// 41_0 (same as 40_0): denoiser (CSDenoise). Shared code: Compu_SimulationSensor_46_0_Common.hlsl
+// 40_0 step 9: each pixel is smoothed only as much as the noise it still has - measured from the mean of its samples'
+//       brightness and of its square - and the guides come from the first rough surface (see CSMain).
+
+#pragma kernel CSDenoise
+
+#include "Compu_SimulationSensor_46_0_Common.hlsl"
+
+
+// ---------- 35_0 denoiser: edge-aware blur, 5 x 5 taps, run several times with a growing step ----------
+// Pixels are mixed only with neighbours that face the same way, sit at the same distance and have a similar
+// brightness, so edges and fine detail stay. The base color is divided out first and multiplied back at the end,
+// so printed patterns (marking, grain, paper ink) are not blurred, only the lighting noise.
+Texture2D<float4> _DnSrc;
+Texture2D<float4> _DnGuideN;
+Texture2D<float4> _DnGuideA;
+Texture2D<float4> _DnGuideM;   // 40_0 step 9: x = mean luminance of the samples, y = mean of its square
+RWTexture2D<float4> _DnDst;
+int   _DnStep;         // tap spacing in pixels: 1, 2, 4, 8, 16
+float _DnColorSigma;   // how different two brightness values may be and still be mixed (shrinks as samples build up)
+int   _DnFirst;        // 1 = first pass: divide by the base color
+int   _DnLast;         // 1 = last pass: multiply the base color back
+float4 _DnVar;         // 40_0 step 9: x = 1 = per-pixel noise, y = samples per pixel, z = strength
+
+[numthreads(8, 8, 1)]
+void CSDenoise(uint3 id : SV_DispatchThreadID) {
+    uint w, h;
+    _DnDst.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    int2 p = int2(id.xy);
+    int2 maxP = int2(w, h) - 1;
+    float4 g0 = _DnGuideN[p];
+    float3 a0 = max(_DnGuideA[p].rgb, 0.02f);
+    float3 c0 = _DnSrc[p].rgb;
+    if (_DnFirst == 1) c0 /= a0;
+    float l0 = Lum33(c0);
+    // How far brightness may differ and still be mixed. 35_0: one rule for the whole picture (shrinks with the sample
+    // count). 40_0 step 9: 3 x this pixel's own remaining noise (standard error of its mean, divided by its base color
+    // like the colors), smaller in each later pass (the earlier passes already removed noise), plus a tenth of the 35_0 rule.
+    float sigma = _DnColorSigma * (l0 + 0.05f) + 1e-4f;
+    if (_DnVar.x > 0.5f) {
+        float4 mo = _DnGuideM[p];
+        float se = sqrt(max(mo.y - mo.x * mo.x, 0.0f) / max(_DnVar.y, 1.0f)) / max(Lum33(a0), 0.02f);
+        sigma = _DnVar.z * 3.0f * se / sqrt((float)max(_DnStep, 1)) + 0.1f * sigma;
+    }
+    static const float kw[5] = { 1.0f / 16.0f, 4.0f / 16.0f, 6.0f / 16.0f, 4.0f / 16.0f, 1.0f / 16.0f };
+    float3 sum = float3(0.0f, 0.0f, 0.0f);
+    float wsum = 0.0f;
+    bool bg0 = dot(g0.xyz, g0.xyz) < 0.25f;
+    [loop] for (int dy = -2; dy <= 2; dy++) {
+        [loop] for (int dx = -2; dx <= 2; dx++) {
+            int2 q = clamp(p + int2(dx, dy) * _DnStep, int2(0, 0), maxP);
+            float4 g1 = _DnGuideN[q];
+            float3 c1 = _DnSrc[q].rgb;
+            if (_DnFirst == 1) c1 /= max(_DnGuideA[q].rgb, 0.02f);
+            bool bg1 = dot(g1.xyz, g1.xyz) < 0.25f;
+            float wn = bg0 ? (bg1 ? 1.0f : 0.0f) : (bg1 ? 0.0f : pow(saturate(dot(normalize(g0.xyz), normalize(g1.xyz))), 64.0f));
+            float wz = bg0 ? 1.0f : exp(-abs(g0.w - g1.w) / (0.02f * g0.w + 1e-5f));
+            float wc = exp(-abs(l0 - Lum33(c1)) / sigma);
+            float wgt = kw[dx + 2] * kw[dy + 2] * wn * wz * wc;
+            sum += c1 * wgt;
+            wsum += wgt;
+        }
+    }
+    float3 outC = wsum > 1e-6f ? sum / wsum : c0;
+    if (_DnLast == 1) outC *= a0;
+    _DnDst[p] = float4(outC, 1.0f);
+}
